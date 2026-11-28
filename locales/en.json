@@ -72,6 +72,8 @@
   "madinahMap": "Map of Madinah places",
   "closeMap": "Close map view",
   "useLocation": "Use my current location",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
   "planTrip": "Plan trip",
   "tripTitle": "Your nearest places trip",
   "closeTrip": "Close trip preview",

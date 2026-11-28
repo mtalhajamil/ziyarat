@@ -418,21 +418,22 @@ body.nearby-map-open {
 }
 
 .nearby-map-controls button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 1px solid #245c3e;
   border-radius: 0.4rem;
   background: #fffefa;
   color: #19452e;
-  font: inherit;
-  font-weight: 600;
+  box-shadow: 0 1px 5px #0003;
   cursor: pointer;
 }
 
-.nearby-map-controls [data-action="close-map"] {
-  font-size: 1.8rem;
-  line-height: 1;
+.nearby-map-controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .map-trip {
@@ -518,12 +519,6 @@ body.nearby-map-open {
 .nearby-map:focus-visible {
   outline: 3px solid #245c3e;
   outline-offset: 3px;
-}
-
-.nearby-map .leaflet-control-zoom a {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
 }
 
 .nearby-pin {

@@ -52,6 +52,8 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
   fields['[data-action="locate"]'] = new Element();
   fields['[data-action="open-map"]'] = new Element();
   fields['[data-action="close-map"]'] = new Element();
+  fields['[data-action="zoom-in"]'] = new Element();
+  fields['[data-action="zoom-out"]'] = new Element();
   fields['[data-action="map-trip"]'] = new Element();
   fields['[data-action="close-trip"]'] = new Element();
   fields['[data-action="open-trip"]'] = new Element();
@@ -72,6 +74,10 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
       return this;
     },
     getZoom() { return options.realisticMap ? this.zoom : 12; },
+    getMinZoom() { return 0; },
+    getMaxZoom() { return 19; },
+    zoomIn() { this.zoom = this.getZoom() + 1; },
+    zoomOut() { this.zoom = this.getZoom() - 1; },
     getCenter() { return options.realisticMap ? this.center : {lat: 24.5, lng: 39.6}; },
     invalidateSize() { this.resized = (this.resized || 0) + 1; },
     on(name, fn) { this.events[name] = fn; return this; },
@@ -449,6 +455,24 @@ test('map view opens as a modal, resizes and restores focus on close and reopen'
   button.events.click();
   assert.equal(map.resized, 2);
   assert.deepEqual(map.lastView, {center: {lat: 24.5, lng: 39.6}, zoom: 12});
+});
+
+test('map zoom controls change zoom and disable at map limits', () => {
+  const {fields, map} = setup(undefined, places, {realisticMap: true});
+  const zoomIn = fields['[data-action="zoom-in"]'];
+  const zoomOut = fields['[data-action="zoom-out"]'];
+  zoomIn.events.click();
+  assert.equal(map.getZoom(), 13);
+  zoomOut.events.click();
+  assert.equal(map.getZoom(), 12);
+  map.zoom = 19;
+  map.events.zoomend();
+  assert.equal(zoomIn.disabled, true);
+  assert.equal(zoomOut.disabled, false);
+  map.zoom = 0;
+  map.events.zoomend();
+  assert.equal(zoomIn.disabled, false);
+  assert.equal(zoomOut.disabled, true);
 });
 
 test('map coordinates stay left-to-right while Urdu labels remain right-to-left', () => {
