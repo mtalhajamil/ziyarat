@@ -1,0 +1,36 @@
+locales/ur.json
+  s_34e899e20d1975::t_3827867244f67b 75-76
+styles.css
+  s_34e899e20d1975::t_3827867244f67b 421-425,430,434-436
+place.html
+  s_34e899e20d1975::t_3827867244f67b 14-15
+locales/en.json
+  s_34e899e20d1975::t_3827867244f67b 75-76
+nearby/index.html
+  s_34e899e20d1975::t_3827867244f67b 16,18
+tests/nearby.test.cjs
+  s_34e899e20d1975::t_3827867244f67b 55-56,77-80
+  s_34e899e20d1975::t_2bceb57cfbf912 460-477
+templates.html
+  s_34e899e20d1975::t_3827867244f67b 40,44-45
+site.js
+  s_34e899e20d1975::t_3827867244f67b 571-572,592,600-607
+index.html
+  s_34e899e20d1975::t_3827867244f67b 30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e5e1688114d4e53d0c353f78b4b03ab558a82ea6",
+  "prompts": {},
+  "sessions": {
+    "s_34e899e20d1975": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "2d6a3fcd-1097-48e9-862b-9ba020ece2c7",
+        "model": "unknown"
+      },
+      "human_author": "mtalhajamil <muhammad.jamil@hungerstation.com>"
+    }
+  }
+}
