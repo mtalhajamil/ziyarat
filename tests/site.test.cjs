@@ -43,13 +43,12 @@ class Element {
 function fragment(kind) {
   const node = new Element();
   const fields = kind === 'destination'
-    ? ['name', 'image', 'status', 'country', 'description', 'image-credit', 'image-source', 'image-license']
+    ? ['name', 'image', 'status', 'country', 'description']
     : ['name', 'image', 'map', 'map-unavailable', 'english', 'urdu', 'image-credit', 'image-source', 'image-license',
       'image-placeholder', 'descriptions', 'description-empty',
       'english-panel', 'urdu-panel',
       'english-more', 'urdu-more', 'video'];
   for (const name of fields) node.fields[`[data-field="${name}"]`] = new Element();
-  if (kind === 'destination') node.fields['[data-field="image-credit"]'].hidden = true;
   if (kind === 'place') {
     node.fields['.place-preview'] = node;
     node.fields['[data-field="image-credit"]'].hidden = true;
@@ -203,7 +202,7 @@ test('renders destination data and links only available pages', async () => {
     const name = card.fields['[data-field="name"]'];
     return name.children[0]?.textContent || name.textContent;
   }),
-    ['Makkah', 'Madinah', 'Badr', 'Taif', 'Istanbul', 'Bursa', 'Amman', 'Karak', 'Damascus', 'Aleppo', 'Granada']);
+    ['Makkah', 'Madinah', 'Badr', 'Taif', 'Khaybar', 'Tabuk', 'Istanbul', 'Bursa', 'Amman', 'Karak', 'Damascus', 'Aleppo', 'Cairo', 'Alexandria', 'Granada']);
   const link = cards[1].fields['[data-field="name"]'].children[0];
   assert.equal(link.href, 'place.html?destination=madinah');
   assert.equal(link.textContent, 'Madinah');
@@ -218,10 +217,10 @@ test('renders destination data and links only available pages', async () => {
     assert.equal(card.fields['[data-field="name"]'].children.length, 0);
   }
   assert.deepEqual(cards.map(card => card.fields['[data-field="country"]'].textContent),
-    ['Saudi Arabia', 'Saudi Arabia', 'Saudi Arabia', 'Saudi Arabia', 'Türkiye', 'Türkiye', 'Jordan', 'Jordan', 'Syria', 'Syria', 'Spain']);
+    ['Saudi Arabia', 'Saudi Arabia', 'Saudi Arabia', 'Saudi Arabia', 'Saudi Arabia', 'Saudi Arabia', 'Türkiye', 'Türkiye', 'Jordan', 'Jordan', 'Syria', 'Syria', 'Egypt', 'Egypt', 'Spain']);
 });
 
-test('city photographs use localized alt text and show required attribution', async () => {
+test('city photographs use localized alt text without card credits', async () => {
   const countries = JSON.parse(fs.readFileSync('data/countries.json'));
   const cities = countries.flatMap(country => country.cities || []);
   for (const lang of ['en', 'ur']) {
@@ -238,14 +237,12 @@ test('city photographs use localized alt text and show required attribution', as
       assert.ok(image.alt.trim());
       assert.equal(image.width, city.image.width);
       assert.equal(image.height, city.image.height);
-      assert.equal(card.fields['[data-field="image-credit"]'].hidden, !city.image.credit);
-      if (city.image.credit) {
-        assert.equal(card.fields['[data-field="image-source"]'].textContent, city.image.credit.description);
-        assert.equal(card.fields['[data-field="image-source"]'].href, city.image.credit.sourceUrl);
-        assert.equal(card.fields['[data-field="image-license"]'].href, city.image.credit.licenseUrl);
-      }
+      assert.equal(city.image.credit, undefined);
+      assert.equal(card.fields['[data-field="image-credit"]'], undefined);
     }
   }
+  const template = fs.readFileSync('templates.html', 'utf8').split('<template id="destination-template">')[1].split('</template>')[0];
+  assert.doesNotMatch(template, /image-credit|card-credit/);
 });
 
 test('city photographs reject missing localized alt text and unsafe attribution', async () => {
@@ -255,6 +252,11 @@ test('city photographs reject missing localized alt text and unsafe attribution'
   context.testImage.altKey = 'cityImageBursa';
   context.testImage.credit = {description: 'Photo', sourceUrl: 'javascript:alert(1)', license: 'CC BY', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/'};
   assert.throws(() => vm.runInContext('validateImage(testImage)', context), /Invalid image source URL/);
+  context.testImage.credit.sourceUrl = 'https://example.com/photo';
+  context.testContainer = new Element();
+  context.testTemplates = {};
+  context.testEntries = [{country: {name: 'Turkey'}, city: {name: 'Bursa', image: context.testImage}}];
+  assert.throws(() => vm.runInContext('renderDestinations(testContainer, testTemplates, testEntries)', context), /must not require attribution/);
 });
 
 test('country selection shows requested cities as coming soon without links', async () => {
@@ -263,6 +265,7 @@ test('country selection shows requested cities as coming soon without links', as
     turkiye: ['Istanbul', 'Bursa'],
     jordan: ['Amman', 'Karak'],
     syria: ['Damascus', 'Aleppo'],
+    egypt: ['Cairo', 'Alexandria'],
     spain: ['Granada']
   };
   assert.deepEqual(countryOptions.children.map(option => option.dataset.country),
@@ -283,12 +286,22 @@ test('country selection shows requested cities as coming soon without links', as
       assert.equal(card.fields['[data-field="name"]'].children.length, 0);
     }
     countryOptions.children[0].events.click();
-    assert.equal(content.children[0].children.length, 11);
+    assert.equal(content.children[0].children.length, 15);
     countryMenu.open = true;
     countrySummary.focused = false;
     countryMenu.events.keydown({key: 'Escape'});
     assert.equal(countryMenu.open, false);
     assert.equal(countrySummary.focused, true);
+  }
+  countryOptions.children.find(button => button.dataset.country === 'saudi-arabia').events.click();
+  const saudiCards = content.children[0].children;
+  assert.deepEqual(saudiCards.map(card => {
+    const name = card.fields['[data-field="name"]'];
+    return name.children[0]?.textContent || name.textContent;
+  }), ['Makkah', 'Madinah', 'Badr', 'Taif', 'Khaybar', 'Tabuk']);
+  for (const card of saudiCards.slice(4)) {
+    assert.equal(card.fields['[data-field="status"]'].textContent, 'Coming soon');
+    assert.equal(card.fields['[data-field="name"]'].children.length, 0);
   }
 });
 

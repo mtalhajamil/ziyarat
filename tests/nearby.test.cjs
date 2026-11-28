@@ -81,7 +81,7 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
     events: {},
     addTo() { return this; },
     on(name, fn) { this.events[name] = fn; return this; },
-    bindTooltip(content, options) { this.tooltip = {content, options, getElement: () => null}; return this; },
+    bindTooltip(content, options) { this.tooltip = {content, options, getElement: () => null, update() { this.updated = true; }}; return this; },
     getTooltip() { return this.tooltip; }
   });
   const tiles = layer();
@@ -431,7 +431,7 @@ test('overlapping place labels are hidden and reappear after moving apart', () =
 });
 
 test('map view opens as a modal, resizes and restores focus on close and reopen', () => {
-  const {context, fields, map} = setup();
+  const {context, fields, map, markers} = setup();
   const button = fields['[data-action="open-map"]'];
   const frame = fields['[data-field="map-frame"]'];
   button.events.click();
@@ -439,6 +439,7 @@ test('map view opens as a modal, resizes and restores focus on close and reopen'
   assert.equal(context.document.body.classes.has('nearby-map-open'), true);
   assert.equal(context.document.documentElement.classes.has('nearby-map-open'), true);
   assert.equal(map.resized, 1);
+  assert.ok(markers.every(marker => marker.tooltip.updated));
   assert.deepEqual(map.lastView, {center: {lat: 24.5, lng: 39.6}, zoom: 12});
   fields['[data-action="close-map"]'].events.click();
   assert.equal(frame.open, false);
@@ -448,6 +449,12 @@ test('map view opens as a modal, resizes and restores focus on close and reopen'
   button.events.click();
   assert.equal(map.resized, 2);
   assert.deepEqual(map.lastView, {center: {lat: 24.5, lng: 39.6}, zoom: 12});
+});
+
+test('map coordinates stay left-to-right while Urdu labels remain right-to-left', () => {
+  const css = fs.readFileSync('styles.css', 'utf8');
+  assert.match(css, /\.nearby-map\s*\{[^}]*direction:\s*ltr;/s);
+  assert.match(css, /\[dir="rtl"\] \.nearby-map \.nearby-place-label,\s*\[dir="rtl"\] \.nearby-map \.nearby-origin-label\s*\{[^}]*direction:\s*rtl;/s);
 });
 
 test('a pending resize cannot restore an older view over a newly selected origin', () => {

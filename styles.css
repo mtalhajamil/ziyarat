@@ -474,6 +474,7 @@ body.nearby-map-open {
   width: 100%;
   height: 100%;
   background: #e4f0e2;
+  direction: ltr;
 }
 
 .nearby-map .leaflet-top {
@@ -558,6 +559,11 @@ body.nearby-map-open {
   white-space: normal;
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+[dir="rtl"] .nearby-map .nearby-place-label,
+[dir="rtl"] .nearby-map .nearby-origin-label {
+  direction: rtl;
 }
 
 .nearby-map .nearby-origin-label {
@@ -725,23 +731,6 @@ h2 {
 .card-content h2 + .card-status,
 .card-description:not([hidden]) + .card-status {
   margin-top: 1rem;
-}
-
-.card-credit {
-  position: relative;
-  z-index: 1;
-  margin: 0.75rem 0 0;
-  color: #57635a;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.card-credit a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: inherit;
 }
 
 .breadcrumbs a {
