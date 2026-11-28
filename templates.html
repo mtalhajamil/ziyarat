@@ -2,6 +2,14 @@
 <html lang="en">
   <head><meta charset="utf-8"><title>Page templates</title></head>
   <body>
+    <template id="language-template">
+      <details class="language-menu" id="language-menu">
+        <summary aria-label="Language" title="Language" data-i18n-aria-label="language" data-i18n-title="language">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+        </summary>
+        <div class="language-options" aria-label="Language" data-i18n-aria-label="language" role="group" data-field="language-options"></div>
+      </details>
+    </template>
     <template id="destination-template">
       <article class="destination-card">
         <img class="card-image" data-field="image" alt="">
@@ -10,15 +18,7 @@
           <h2 data-field="name"></h2>
           <p class="card-description" data-field="description" hidden></p>
           <p class="card-status" data-field="status"></p>
-        </div>
-      </article>
-    </template>
-    <template id="city-template">
-      <article class="destination-card city-card">
-        <div class="card-content">
-          <p class="card-country" data-field="country"></p>
-          <h2 data-field="name"></h2>
-          <p class="card-status" data-field="status"></p>
+          <p class="card-credit" data-field="image-credit" hidden><span data-i18n="photo">Photo:</span> <a data-field="image-source" dir="auto"></a> · <a data-field="image-license" dir="ltr"></a></p>
         </div>
       </article>
     </template>
@@ -93,7 +93,7 @@
           <a class="video-link" data-field="video" target="_blank" rel="noopener noreferrer" hidden data-i18n="watchVideo">Watch place video</a>
         </div>
         <div class="place-details">
-          <p class="image-credit" data-field="image-credit" hidden><span data-i18n="photo">Photo:</span> <a data-field="image-source"></a> · <a data-field="image-license"></a></p>
+          <p class="image-credit" data-field="image-credit" hidden><span data-i18n="photo">Photo:</span> <a data-field="image-source" dir="auto"></a> · <a data-field="image-license" dir="ltr"></a></p>
           <div class="description-grid" data-field="descriptions">
             <section id="english-description" data-field="english-panel" lang="en" dir="ltr" aria-label="English description" data-i18n-aria-label="englishDescription">
               <p id="english-description-text" data-field="english"></p>

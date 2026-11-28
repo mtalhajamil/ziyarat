@@ -10,8 +10,8 @@
     "name": "Türkiye",
     "urduName": "ترکیہ",
     "cities": [
-      {"name": "Istanbul", "urduName": "استنبول"},
-      {"name": "Bursa", "urduName": "برصہ"}
+      {"name": "Istanbul", "urduName": "استنبول", "image": {"src": "assets/images/turkiye.jpg", "altKey": "cityImageIstanbul", "width": 960, "height": 641}},
+      {"name": "Bursa", "urduName": "برصہ", "image": {"src": "assets/images/city-bursa.webp", "altKey": "cityImageBursa", "width": 800, "height": 533}}
     ]
   },
   {
@@ -19,8 +19,8 @@
     "name": "Jordan",
     "urduName": "اردن",
     "cities": [
-      {"name": "Amman", "urduName": "عمان"},
-      {"name": "Karak", "urduName": "کرک"}
+      {"name": "Amman", "urduName": "عمان", "image": {"src": "assets/images/city-amman.webp", "altKey": "cityImageAmman", "width": 800, "height": 399}},
+      {"name": "Karak", "urduName": "کرک", "image": {"src": "assets/images/city-karak.webp", "altKey": "cityImageKarak", "width": 800, "height": 734}}
     ]
   },
   {
@@ -28,8 +28,8 @@
     "name": "Syria",
     "urduName": "شام",
     "cities": [
-      {"name": "Damascus", "urduName": "دمشق"},
-      {"name": "Aleppo", "urduName": "حلب"}
+      {"name": "Damascus", "urduName": "دمشق", "image": {"src": "assets/images/city-damascus.webp", "altKey": "cityImageDamascus", "width": 467, "height": 800}},
+      {"name": "Aleppo", "urduName": "حلب", "image": {"src": "assets/images/city-aleppo.webp", "altKey": "cityImageAleppo", "width": 800, "height": 392, "credit": {"description": "Citadel of Aleppo by Memorino (resized, converted)", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Citadel_of_Aleppo.jpg", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"}}}
     ]
   },
   {
@@ -37,7 +37,7 @@
     "name": "Spain",
     "urduName": "اسپین",
     "cities": [
-      {"name": "Granada", "urduName": "غرناطہ"}
+      {"name": "Granada", "urduName": "غرناطہ", "image": {"src": "assets/images/city-granada.webp", "altKey": "cityImageGranada", "width": 800, "height": 318}}
     ]
   }
 ]

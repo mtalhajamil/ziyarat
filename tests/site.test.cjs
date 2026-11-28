@@ -43,13 +43,13 @@ class Element {
 function fragment(kind) {
   const node = new Element();
   const fields = kind === 'destination'
-    ? ['name', 'image', 'status', 'country', 'description']
-    : kind === 'city' ? ['name', 'status', 'country']
+    ? ['name', 'image', 'status', 'country', 'description', 'image-credit', 'image-source', 'image-license']
     : ['name', 'image', 'map', 'map-unavailable', 'english', 'urdu', 'image-credit', 'image-source', 'image-license',
       'image-placeholder', 'descriptions', 'description-empty',
       'english-panel', 'urdu-panel',
       'english-more', 'urdu-more', 'video'];
   for (const name of fields) node.fields[`[data-field="${name}"]`] = new Element();
+  if (kind === 'destination') node.fields['[data-field="image-credit"]'].hidden = true;
   if (kind === 'place') {
     node.fields['.place-preview'] = node;
     node.fields['[data-field="image-credit"]'].hidden = true;
@@ -81,28 +81,24 @@ async function loadPage(mode, fail = false, slug = '', destination = 'madinah', 
   countryMenu.querySelector = selector => selector === 'summary' ? countrySummary : null;
   const languageMenu = new Element();
   const languageSummary = new Element();
-  const languageButtons = ['en', 'ur'].map(language => {
-    const button = new Element();
-    button.dataset.language = language;
-    button.dataset.i18n = language === 'en' ? 'languageEnglish' : 'languageUrdu';
-    return button;
-  });
+  const languageOptions = new Element();
+  const languageButtons = languageOptions.children;
+  const languageContainer = new Element();
   languageMenu.querySelector = selector => selector === 'summary' ? languageSummary : null;
-  languageMenu.querySelectorAll = selector => selector === '[data-language]' ? languageButtons : [];
   const saved = {};
   const document = {
     baseURI: mode === 'home' ? 'https://example.com/ziyarat/' : initialUrl,
     title: '',
     body: {style: {setProperty() {}}},
     documentElement: {},
-    querySelectorAll(selector) { return selector === '[data-i18n]' ? languageButtons : []; },
+    querySelectorAll() { return []; },
     getElementById(id) {
       if (id === 'load-status') return status;
       if (id === 'destination-breadcrumb') return destinationBreadcrumb;
       if (id === 'country-filter' && mode === 'home') return countryMenu;
       if (id === 'country-options' && mode === 'home') return countryOptions;
       if (id === 'country-filter-current' && mode === 'home') return countryCurrent;
-      if (id === 'language-menu') return languageMenu;
+      if (id === 'language-container') return languageContainer;
       return id === (mode === 'home' ? 'destination-list' : 'place-content') ? content : null;
     },
     querySelector(selector) {
@@ -110,14 +106,20 @@ async function loadPage(mode, fail = false, slug = '', destination = 'madinah', 
     },
     createDocumentFragment: () => new Element(),
     createElement: () => new Element(),
-    importNode: template => fragment(template.kind)
+    importNode: template => {
+      if (template.kind !== 'language') return fragment(template.kind);
+      const node = new Element();
+      node.fields['#language-menu'] = languageMenu;
+      node.fields['[data-field="language-options"]'] = languageOptions;
+      return node;
+    }
   };
   class DOMParser {
     parseFromString() {
       return {
         getElementById: id => ({
           tagName: 'TEMPLATE',
-          content: {kind: id === 'destination-template' ? 'destination' : id === 'city-template' ? 'city' : 'place'}
+          content: {kind: id === 'language-template' ? 'language' : id === 'destination-template' ? 'destination' : 'place'}
         })
       };
     }
@@ -159,7 +161,7 @@ async function loadPage(mode, fail = false, slug = '', destination = 'madinah', 
         ok: !fail, status: 503,
         text: async () => fs.readFileSync(path, 'utf8'),
         json: async () => path === 'data/destinations.json' ? destinationIds :
-          path.startsWith('locales/') || path === 'data/countries.json'
+          path.startsWith('locales/') || path === 'data/countries.json' || path === 'data/languages.json'
             ? JSON.parse(fs.readFileSync(path, 'utf8')) : configs[path]
       };
     }
@@ -206,8 +208,8 @@ test('renders destination data and links only available pages', async () => {
   assert.equal(link.href, 'place.html?destination=madinah');
   assert.equal(link.textContent, 'Madinah');
   assert.equal(cards[1].fields['[data-field="description"]'].textContent, data['data/destinations.json'][1].description);
-  for (const index of [0, 2]) {
-    assert.equal(cards[index].fields['[data-field="status"]'].textContent, 'Open');
+  for (const index of [0, 1, 2]) {
+    assert.equal(cards[index].fields['[data-field="status"]'].hidden, true);
     assert.equal(cards[index].fields['[data-field="description"]'].textContent, data['data/destinations.json'][index].description);
     assert.equal(cards[index].fields['[data-field="name"]'].children[0].href, data['data/destinations.json'][index].page);
   }
@@ -217,6 +219,42 @@ test('renders destination data and links only available pages', async () => {
   }
   assert.deepEqual(cards.map(card => card.fields['[data-field="country"]'].textContent),
     ['Saudi Arabia', 'Saudi Arabia', 'Saudi Arabia', 'Saudi Arabia', 'Türkiye', 'Türkiye', 'Jordan', 'Jordan', 'Syria', 'Syria', 'Spain']);
+});
+
+test('city photographs use localized alt text and show required attribution', async () => {
+  const countries = JSON.parse(fs.readFileSync('data/countries.json'));
+  const cities = countries.flatMap(country => country.cities || []);
+  for (const lang of ['en', 'ur']) {
+    const locale = JSON.parse(fs.readFileSync(`locales/${lang}.json`));
+    const {content, status} = await loadPage('home', false, '', 'madinah', lang);
+    assert.equal(status.textContent, '');
+    const cards = content.children[0].children.slice(4);
+    for (const [index, city] of cities.entries()) {
+      const card = cards[index];
+      const image = card.fields['[data-field="image"]'];
+      assert.ok(fs.existsSync(city.image.src));
+      assert.equal(image.src, city.image.src);
+      assert.equal(image.alt, locale[city.image.altKey]);
+      assert.ok(image.alt.trim());
+      assert.equal(image.width, city.image.width);
+      assert.equal(image.height, city.image.height);
+      assert.equal(card.fields['[data-field="image-credit"]'].hidden, !city.image.credit);
+      if (city.image.credit) {
+        assert.equal(card.fields['[data-field="image-source"]'].textContent, city.image.credit.description);
+        assert.equal(card.fields['[data-field="image-source"]'].href, city.image.credit.sourceUrl);
+        assert.equal(card.fields['[data-field="image-license"]'].href, city.image.credit.licenseUrl);
+      }
+    }
+  }
+});
+
+test('city photographs reject missing localized alt text and unsafe attribution', async () => {
+  const {context} = await loadPage('home');
+  context.testImage = {src: 'assets/images/city-bursa.webp', width: 800, height: 533, altKey: 'missingCityImage'};
+  assert.throws(() => vm.runInContext('validateImage(testImage)', context), /locale key missingCityImage/);
+  context.testImage.altKey = 'cityImageBursa';
+  context.testImage.credit = {description: 'Photo', sourceUrl: 'javascript:alert(1)', license: 'CC BY', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/'};
+  assert.throws(() => vm.runInContext('validateImage(testImage)', context), /Invalid image source URL/);
 });
 
 test('country selection shows requested cities as coming soon without links', async () => {
@@ -252,6 +290,33 @@ test('country selection shows requested cities as coming soon without links', as
     assert.equal(countryMenu.open, false);
     assert.equal(countrySummary.focused, true);
   }
+});
+
+test('language choices come from validated configuration', async () => {
+  const {context, languageButtons} = await loadPage('home', false, '', 'madinah', 'unknown');
+  const config = JSON.parse(fs.readFileSync('data/languages.json'));
+  assert.deepEqual(languageButtons.map(button => button.dataset.language), config.languages.map(item => item.id));
+  assert.equal(context.document.documentElement.lang, config.defaultLanguage);
+  context.badConfig = {...config, languages: [{...config.languages[0], locale: '../outside.json'}]};
+  context.fetch = async () => ({ok: true, json: async () => context.badConfig});
+  await assert.rejects(() => context.setupLocale({}), /Invalid language configuration/);
+});
+
+test('city heading and menus inherit text direction for mirrored RTL layout', () => {
+  const css = fs.readFileSync('styles.css', 'utf8');
+  assert.match(css, /\.city-list-heading\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between/s);
+  assert.doesNotMatch(css, /\.city-list-heading\s*\{[^}]*direction:\s*ltr/s);
+  assert.match(css, /\.language-options,\s*\.filter-options\s*\{[^}]*inset-inline-end:\s*0/s);
+  assert.match(css, /\[dir="rtl"\] \.nearby-map \.leaflet-left\s*\{[^}]*right:/s);
+  assert.match(css, /\.trip-dialog ol\s*\{[^}]*padding-inline-start:/s);
+});
+
+test('Urdu interpolated values are isolated for bidirectional text', async () => {
+  const {context} = await loadPage('home', false, '', 'madinah', 'ur');
+  context.testValues = {name: 'Quba', distance: '1.2'};
+  const message = vm.runInContext("t('distance', testValues)", context);
+  assert.match(message, /\u2068Quba\u2069/);
+  assert.match(message, /\u20681\.2\u2069/);
 });
 
 test('Urdu preference persists across pages, uses RTL, and selects Urdu descriptions', async () => {
@@ -413,7 +478,7 @@ test('shared page defaults to the first place and rejects invalid destinations',
   for (const destination of ['', '../madinah', 'Madinah']) {
     const invalid = await loadPage('place', false, '', destination);
     assert.match(invalid.status.textContent, /Unable to load content/);
-    assert.equal(invalid.requests.some(request => request.path.includes('data/')), false);
+    assert.equal(invalid.requests.some(request => request.path === `data/${destination}.json`), false);
   }
 });
 
@@ -542,8 +607,10 @@ test('descriptions follow the global language without changing text', async () =
   assert.match(template, /aria-label="English description"/);
   assert.match(template, /aria-label="Urdu description"/);
   for (const page of ['index.html', 'place.html', 'nearby/index.html']) {
-    assert.match(fs.readFileSync(page, 'utf8'), /id="language-menu"/);
+    assert.match(fs.readFileSync(page, 'utf8'), /id="language-container"/);
   }
+  assert.match(template, /id="language-template"/);
+  assert.match(template, /id="language-menu"/);
 });
 
 test('description previews expand after three lines and omit redundant controls', async () => {
@@ -707,7 +774,7 @@ test('rejects unsafe map URLs before rendering', async () => {
 
 test('revalidates templates and data instead of using stale cached content', async () => {
   const {requests} = await loadPage('place');
-  assert.deepEqual(requests.map(request => request.path), ['locales/en.json', 'templates.html', 'data/madinah.json']);
+  assert.deepEqual(requests.map(request => request.path), ['templates.html', 'data/languages.json', 'locales/en.json', 'data/madinah.json']);
   assert.ok(requests.every(request => request.cache === 'no-cache'));
 });
 

@@ -2,12 +2,14 @@
 
 let placeResizeHandler = null;
 let locale = {};
-let language = 'en';
+let language;
 
 function t(key, values = {}) {
   const message = requireText(locale[key], `locale key ${key}`);
-  return message.replace(/\{(\w+)\}/g, (match, name) =>
-    Object.prototype.hasOwnProperty.call(values, name) ? values[name] : match);
+  return message.replace(/\{(\w+)\}/g, (match, name) => {
+    if (!Object.prototype.hasOwnProperty.call(values, name)) return match;
+    return language === 'ur' ? `\u2068${values[name]}\u2069` : values[name];
+  });
 }
 
 function translate(root) {
@@ -25,46 +27,72 @@ function localizedName(item) {
   return language === 'ur' && item.urduName ? item.urduName : item.name;
 }
 
-async function setupLocale() {
+async function setupLocale(templates) {
+  const config = await loadResource('data/languages.json', 'json');
+  if (!config || !Array.isArray(config.languages) || !config.languages.length) {
+    throw new Error('Invalid language configuration.');
+  }
+  const ids = new Set();
+  for (const item of config.languages) {
+    if (!item || typeof item.id !== 'string' || !/^[a-z]{2}(?:-[a-z]+)?$/.test(item.id) ||
+        ids.has(item.id) || !['ltr', 'rtl'].includes(item.direction) ||
+        typeof item.locale !== 'string' || !/^locales\/[a-z-]+\.json$/.test(item.locale)) {
+      throw new Error('Invalid language configuration.');
+    }
+    requireText(item.labelKey, 'language label key');
+    ids.add(item.id);
+  }
+  if (!ids.has(config.defaultLanguage)) throw new Error('Invalid default language.');
+  language = config.defaultLanguage;
   try {
     const saved = window.localStorage.getItem('ziyarat-language');
-    if (saved === 'en' || saved === 'ur') language = saved;
+    if (ids.has(saved)) language = saved;
   } catch (error) {
     console.warn('Language preference could not be read:', error);
   }
-  locale = await loadResource(`locales/${language}.json`, 'json');
+  const selected = config.languages.find(item => item.id === language);
+  locale = await loadResource(selected.locale, 'json');
   document.documentElement.lang = language;
-  document.documentElement.dir = language === 'ur' ? 'rtl' : 'ltr';
-  translate(document);
-  const menu = document.getElementById('language-menu');
-  if (menu) {
-    const summary = menu.querySelector('summary');
-    for (const button of menu.querySelectorAll('[data-language]')) {
-      const selectedLanguage = button.dataset.language;
-      button.setAttribute('aria-pressed', String(selectedLanguage === language));
-      button.addEventListener('click', () => {
-        if (!['en', 'ur'].includes(selectedLanguage)) return;
-        if (selectedLanguage === language) {
-          menu.open = false;
-          summary.focus();
-          return;
-        }
-        try {
-          window.localStorage.setItem('ziyarat-language', selectedLanguage);
-          window.location.reload();
-        } catch (error) {
-          console.error('Language preference could not be saved:', error);
-          document.getElementById('load-status').textContent = t('preferenceError');
-        }
-      });
-    }
-    menu.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && menu.open) {
+  document.documentElement.dir = selected.direction;
+  const container = document.getElementById('language-container');
+  if (!container) throw new Error('Missing language container.');
+  const content = document.importNode(getTemplate(templates, 'language-template').content, true);
+  const menu = content.querySelector('#language-menu');
+  const summary = menu?.querySelector('summary');
+  if (!menu || !summary) throw new Error('Missing language menu.');
+  const options = field(content, 'language-options');
+  for (const item of config.languages) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.language = item.id;
+    button.lang = item.id;
+    button.dir = item.direction;
+    button.textContent = t(item.labelKey);
+    button.setAttribute('aria-pressed', String(item.id === language));
+    button.addEventListener('click', () => {
+      if (item.id === language) {
         menu.open = false;
         summary.focus();
+        return;
+      }
+      try {
+        window.localStorage.setItem('ziyarat-language', item.id);
+        window.location.reload();
+      } catch (error) {
+        console.error('Language preference could not be saved:', error);
+        document.getElementById('load-status').textContent = t('preferenceError');
       }
     });
+    options.append(button);
   }
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.open) {
+      menu.open = false;
+      summary.focus();
+    }
+  });
+  container.replaceChildren(content);
+  translate(document);
 }
 
 async function loadResource(path, type) {
@@ -102,7 +130,11 @@ function validateImage(image) {
       !Number.isInteger(image.height) || image.height <= 0) {
     throw new Error('Invalid local image or image dimensions.');
   }
-  requireText(image.alt, 'image alt text');
+  if (image.altKey !== undefined) {
+    t(requireText(image.altKey, 'image alt locale key'));
+  } else {
+    requireText(image.alt, 'image alt text');
+  }
   if (image.credit !== undefined) {
     if (!image.credit || typeof image.credit !== 'object') {
       throw new Error('Invalid image credit.');
@@ -120,7 +152,7 @@ function validateImage(image) {
 
 function setImage(element, image) {
   element.src = image.src;
-  element.alt = image.alt;
+  element.alt = image.altKey !== undefined ? t(image.altKey) : image.alt;
   element.width = image.width;
   element.height = image.height;
 }
@@ -129,6 +161,17 @@ function field(fragment, name) {
   const element = fragment.querySelector(`[data-field="${name}"]`);
   if (!element) throw new Error(`Missing template field: ${name}.`);
   return element;
+}
+
+function setImageCredit(fragment, image) {
+  if (!image?.credit) return;
+  const source = field(fragment, 'image-source');
+  const license = field(fragment, 'image-license');
+  source.textContent = image.credit.description;
+  source.href = image.credit.sourceUrl;
+  license.textContent = image.credit.license;
+  license.href = image.credit.licenseUrl;
+  field(fragment, 'image-credit').hidden = false;
 }
 
 function getTemplate(document, id) {
@@ -142,46 +185,41 @@ function getTemplate(document, id) {
 function renderDestinations(container, templates, entries) {
   const cards = document.createDocumentFragment();
   for (const {country, destination, city} of entries) {
-    if (city) {
-      const card = document.importNode(getTemplate(templates, 'city-template').content, true);
-      field(card, 'country').textContent = localizedName(country);
-      field(card, 'name').textContent = localizedName(city);
-      field(card, 'status').textContent = t('comingSoon');
-      cards.append(card);
-      continue;
-    }
-    requireText(destination.name, 'destination name');
-    validateImage(destination.image);
-    if (destination.page !== undefined &&
-        (typeof destination.page !== 'string' ||
-          destination.page !== `place.html?destination=${destination.id}` ||
-          !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(destination.id))) {
+    const item = city || destination;
+    requireText(item.name, 'destination name');
+    validateImage(item.image);
+    if (city) requireText(city.image.altKey, 'city image alt locale key');
+    if (item.page !== undefined &&
+        (city || typeof item.page !== 'string' ||
+          item.page !== `place.html?destination=${item.id}` ||
+          !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.id))) {
       throw new Error('Invalid destination page.');
     }
-    if (destination.description !== undefined) {
-      requireText(destination.description, 'destination description');
+    if (item.description !== undefined) {
+      requireText(item.description, 'destination description');
     }
 
     const card = document.importNode(getTemplate(templates, 'destination-template').content, true);
+    translate(card);
     field(card, 'country').textContent = localizedName(country);
     const name = field(card, 'name');
-    name.textContent = localizedName(destination);
-    setImage(field(card, 'image'), destination.image);
+    name.textContent = localizedName(item);
+    setImage(field(card, 'image'), item.image);
+    setImageCredit(card, item.image);
     const status = field(card, 'status');
-    if (destination.page) {
+    if (item.page) {
       const link = document.createElement('a');
       link.className = 'destination-link';
-      link.href = destination.page;
-      link.textContent = localizedName(destination);
+      link.href = item.page;
+      link.textContent = localizedName(item);
       name.replaceChildren(link);
-      if (destination.description) {
+      if (item.description) {
         const description = field(card, 'description');
-        description.textContent = language === 'ur' && destination.urduDescription
-          ? destination.urduDescription : destination.description;
+        description.textContent = language === 'ur' && item.urduDescription
+          ? item.urduDescription : item.description;
         description.hidden = false;
       }
-      status.textContent = t('open');
-      status.classList.add('is-open');
+      status.hidden = true;
     } else {
       status.textContent = t('comingSoon');
     }
@@ -333,9 +371,6 @@ function renderPlaces(container, template, places, slug = container.dataset.plac
   const name = field(content, 'name');
   const image = field(content, 'image');
   const imagePlaceholder = field(content, 'image-placeholder');
-  const credit = field(content, 'image-credit');
-  const imageSource = field(content, 'image-source');
-  const imageLicense = field(content, 'image-license');
   const map = field(content, 'map');
   const mapUnavailable = field(content, 'map-unavailable');
   const video = field(content, 'video');
@@ -373,13 +408,7 @@ function renderPlaces(container, template, places, slug = container.dataset.plac
     image.hidden = true;
     imagePlaceholder.hidden = false;
   }
-  if (place.image && place.image.credit) {
-    imageSource.textContent = place.image.credit.description;
-    imageSource.href = place.image.credit.sourceUrl;
-    imageLicense.textContent = place.image.credit.license;
-    imageLicense.href = place.image.credit.licenseUrl;
-    credit.hidden = false;
-  }
+  setImageCredit(content, place.image);
   if (place.mapUrl) {
     map.href = place.mapUrl;
   } else {
@@ -837,19 +866,19 @@ async function start() {
   const places = document.getElementById('place-content');
   const nearby = document.getElementById('nearby-content');
   try {
-    await setupLocale();
+    const templateHtml = await loadResource('templates.html', 'text');
+    const templates = new DOMParser().parseFromString(templateHtml, 'text/html');
+    await setupLocale(templates);
     status.textContent = t('loading');
     if (places) {
       places.dataset.destination = new URL(window.location.href).searchParams.get('destination') || '';
       placeDestination(places);
     }
-    const [templateHtml, data, countries] = await Promise.all([
-      loadResource('templates.html', 'text'),
+    const [data, countries] = await Promise.all([
       destinations ? loadDestinations() :
         loadResource(`data/${nearby ? 'madinah' : placeDestination(places)}.json`, 'json'),
       destinations ? loadResource('data/countries.json', 'json') : null
     ]);
-    const templates = new DOMParser().parseFromString(templateHtml, 'text/html');
     if (destinations) {
       setupCountries(destinations, templates, data, countries);
     } else if (nearby) {
