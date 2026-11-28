@@ -80,6 +80,7 @@ async function loadPage(mode, fail = false, slug = '', destination = 'madinah', 
   const languageButtons = ['en', 'ur'].map(language => {
     const button = new Element();
     button.dataset.language = language;
+    button.dataset.i18n = language === 'en' ? 'languageEnglish' : 'languageUrdu';
     return button;
   });
   languageMenu.querySelector = selector => selector === 'summary' ? languageSummary : null;
@@ -90,7 +91,7 @@ async function loadPage(mode, fail = false, slug = '', destination = 'madinah', 
     title: '',
     body: {style: {setProperty() {}}},
     documentElement: {},
-    querySelectorAll() { return []; },
+    querySelectorAll(selector) { return selector === '[data-i18n]' && mode === 'home' ? languageButtons : []; },
     getElementById(id) {
       if (id === 'load-status') return status;
       if (id === 'destination-breadcrumb') return destinationBreadcrumb;
@@ -237,6 +238,7 @@ test('Urdu preference persists across pages, uses RTL, and selects Urdu descript
   assert.equal(home.context.document.documentElement.lang, 'ur');
   assert.equal(home.context.document.documentElement.dir, 'rtl');
   assert.equal(home.languageButtons[1].getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(home.languageButtons.map(button => button.textContent), ['English', 'اردو']);
   assert.equal(home.content.children[0].children[1].fields['[data-field="name"]'].children[0].textContent, 'مدینہ منورہ');
   home.countrySelector.value = 'turkiye';
   home.countrySelector.events.change();
