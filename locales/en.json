@@ -7,6 +7,8 @@
   "installHelp": "On iPhone or iPad, open this site in Safari, tap Share, then Add to Home Screen. In Chrome, open the browser menu and choose Install app or Add to Home screen, if available. Other browsers may offer a similar menu option.",
   "headerNote": "A place to begin",
   "language": "Language",
+  "languageEnglish": "English",
+  "languageUrdu": "اردو",
   "country": "Country",
   "preferenceError": "Your language preference could not be saved. Check your browser settings and try again.",
   "eyebrow": "A journey of reflection",
