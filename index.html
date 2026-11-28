@@ -27,13 +27,13 @@
     <link rel="icon" href="assets/favicon-32.png?v=20261125-1" sizes="32x32" type="image/png">
     <link rel="icon" href="assets/favicon.svg?v=20261125-1" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261125-1">
-    <link rel="stylesheet" href="styles.css?v=20261128-4">
-    <script src="site.js?v=20261128-4" defer></script>
+    <link rel="stylesheet" href="styles.css?v=20261128-5">
+    <script src="site.js?v=20261128-5" defer></script>
   </head>
   <body>
     <header class="site-header">
       <div class="header-brand">
-        <a class="brand" href="./" aria-label="Ziyarat home" data-i18n-aria-label="homeLabel">Ziyarat<span aria-hidden="true">.</span></a>
+        <a class="brand" href="./" aria-label="Ziyarat home" data-i18n-aria-label="homeLabel">Ziyaraat<span aria-hidden="true">.</span></a>
         <button class="install-button" type="button" id="install-button" aria-label="Install app" title="Install app" aria-haspopup="dialog" aria-controls="install-dialog" hidden data-i18n-aria-label="install" data-i18n-title="install">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg>
         </button>
@@ -65,9 +65,18 @@
         <a class="nearby-home-link" href="nearby/"><span data-i18n="nearby">Places near me</span> <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></a>
         <p id="load-status" role="status"></p>
         <noscript><p>JavaScript is required to load destinations.</p></noscript>
-        <label class="country-selector"><span data-i18n="country">Country</span>
-          <select id="country-select"></select>
-        </label>
+        <div class="city-list-heading">
+          <div>
+            <h2 data-i18n="exploreCities">Explore cities</h2>
+            <p id="country-filter-current" aria-live="polite"></p>
+          </div>
+          <details class="filter-menu" id="country-filter">
+            <summary aria-label="Filter by country" title="Filter by country" data-i18n-aria-label="filterCountry" data-i18n-title="filterCountry">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M7 12h10M10 17h4"/><circle cx="8" cy="7" r="2" fill="#fffefa"/><circle cx="15" cy="12" r="2" fill="#fffefa"/></svg>
+            </summary>
+            <div class="filter-options" id="country-options" role="group" aria-label="Filter by country" data-i18n-aria-label="filterCountry"></div>
+          </details>
+        </div>
         <div class="destination-grid" id="destination-list"></div>
       </section>
     </main>
