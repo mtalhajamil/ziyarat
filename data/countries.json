@@ -3,7 +3,11 @@
     "id": "saudi-arabia",
     "name": "Saudi Arabia",
     "urduName": "سعودی عرب",
-    "destinations": ["makkah", "madinah", "badr", "taif"]
+    "destinations": ["makkah", "madinah", "badr", "taif"],
+    "cities": [
+      {"name": "Khaybar", "urduName": "خیبر", "image": {"src": "assets/images/city-khaybar.webp", "altKey": "cityImageKhaybar", "width": 600, "height": 800}},
+      {"name": "Tabuk", "urduName": "تبوک", "image": {"src": "assets/images/city-tabuk.webp", "altKey": "cityImageTabuk", "width": 800, "height": 555}}
+    ]
   },
   {
     "id": "turkiye",
@@ -29,7 +33,16 @@
     "urduName": "شام",
     "cities": [
       {"name": "Damascus", "urduName": "دمشق", "image": {"src": "assets/images/city-damascus.webp", "altKey": "cityImageDamascus", "width": 467, "height": 800}},
-      {"name": "Aleppo", "urduName": "حلب", "image": {"src": "assets/images/city-aleppo.webp", "altKey": "cityImageAleppo", "width": 800, "height": 392, "credit": {"description": "Citadel of Aleppo by Memorino (resized, converted)", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Citadel_of_Aleppo.jpg", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"}}}
+      {"name": "Aleppo", "urduName": "حلب", "image": {"src": "assets/images/city-aleppo-mosque.webp", "altKey": "cityImageAleppo", "width": 800, "height": 533}}
+    ]
+  },
+  {
+    "id": "egypt",
+    "name": "Egypt",
+    "urduName": "مصر",
+    "cities": [
+      {"name": "Cairo", "urduName": "قاہرہ", "image": {"src": "assets/images/city-cairo.webp", "altKey": "cityImageCairo", "width": 800, "height": 600}},
+      {"name": "Alexandria", "urduName": "اسکندریہ", "image": {"src": "assets/images/city-alexandria.webp", "altKey": "cityImageAlexandria", "width": 800, "height": 359}}
     ]
   },
   {

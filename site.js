@@ -188,6 +188,7 @@ function renderDestinations(container, templates, entries) {
     const item = city || destination;
     requireText(item.name, 'destination name');
     validateImage(item.image);
+    if (item.image.credit !== undefined) throw new Error('City card images must not require attribution.');
     if (city) requireText(city.image.altKey, 'city image alt locale key');
     if (item.page !== undefined &&
         (city || typeof item.page !== 'string' ||
@@ -205,7 +206,6 @@ function renderDestinations(container, templates, entries) {
     const name = field(card, 'name');
     name.textContent = localizedName(item);
     setImage(field(card, 'image'), item.image);
-    setImageCredit(card, item.image);
     const status = field(card, 'status');
     if (item.page) {
       const link = document.createElement('a');
@@ -288,8 +288,8 @@ function setupCountries(container, templates, destinations, countries) {
     ids.add(country.id);
     requireText(country.name, 'country name');
     requireText(country.urduName, 'Urdu country name');
-    if (Boolean(country.destinations) === Boolean(country.cities)) throw new Error('Invalid country cities.');
-    if (country.destinations) {
+    if (country.destinations === undefined && country.cities === undefined) throw new Error('Invalid country cities.');
+    if (country.destinations !== undefined) {
       if (!Array.isArray(country.destinations) || !country.destinations.length ||
           new Set(country.destinations).size !== country.destinations.length) throw new Error('Invalid country destinations.');
       for (const id of country.destinations) {
@@ -297,7 +297,8 @@ function setupCountries(container, templates, destinations, countries) {
         if (!destination) throw new Error(`Unknown country destination: ${id}.`);
         entries.push({country, destination});
       }
-    } else {
+    }
+    if (country.cities !== undefined) {
       if (!Array.isArray(country.cities) || !country.cities.length) throw new Error('Invalid country cities.');
       for (const city of country.cities) {
         requireText(city.name, 'city name');
@@ -636,6 +637,7 @@ function renderNearby(container, template, places) {
       const currentView = revision === viewRevision ? view : lastView;
       map.invalidateSize({pan: false});
       map.setView(currentView.center, currentView.zoom, {animate: false});
+      for (const marker of [...placeMarkers, originMarker].filter(Boolean)) marker.getTooltip()?.update();
       scheduleLabels();
     });
   }
