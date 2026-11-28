@@ -689,6 +689,18 @@ test('places map and video actions in a responsive shared row', () => {
   assert.match(css, /\.video-link\[hidden\]\s*\{\s*display:\s*none;/);
 });
 
+test('place controls use accessible icons instead of text arrows', () => {
+  const template = fs.readFileSync('templates.html', 'utf8');
+  const css = fs.readFileSync('styles.css', 'utf8');
+  assert.match(template, /class="map-link"[^>]*>[\s\S]*?<svg aria-hidden="true" focusable="false"[^>]*>[\s\S]*?<circle/);
+  for (const action of ['previous', 'next']) {
+    assert.match(template, new RegExp(`data-action="${action}"[^>]*><svg aria-hidden="true" focusable="false"`));
+  }
+  assert.doesNotMatch(template, /&(?:l|r)arr;/);
+  assert.match(css, /\[dir="rtl"\] \.slider-arrow\s*\{[^}]*scaleX\(-1\)/s);
+  assert.doesNotMatch(css, /\[dir="rtl"\] \.map-link[^{]*\{/);
+});
+
 test('destination themes provide distinct validated controls', async () => {
   const css = fs.readFileSync('styles.css', 'utf8');
   const themes = ['madinah', 'makkah', 'badr'].map(id => configs[`data/${id}.json`].theme);

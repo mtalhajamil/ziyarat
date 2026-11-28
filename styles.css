@@ -907,6 +907,8 @@ h2 {
 
 .slider-arrow {
   z-index: 1;
+  display: grid;
+  place-items: center;
   width: 3rem;
   height: 3rem;
   margin: 0;
@@ -996,10 +998,6 @@ h2 {
 }
 
 [dir="rtl"] .slider-arrow {
-  transform: scaleX(-1);
-}
-
-[dir="rtl"] .map-link span[aria-hidden="true"] {
   transform: scaleX(-1);
 }
 
