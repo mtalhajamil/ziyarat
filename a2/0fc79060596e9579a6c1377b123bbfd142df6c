@@ -1,0 +1,25 @@
+locales/ur.json
+  s_34e899e20d1975::t_476d916b505688 10-11
+index.html
+  s_34e899e20d1975::t_476d916b505688 46-47
+locales/en.json
+  s_34e899e20d1975::t_476d916b505688 10-11
+tests/site.test.cjs
+  s_34e899e20d1975::t_476d916b505688 83,94,241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a20fc79060596e9579a6c1377b123bbfd142df6c",
+  "prompts": {},
+  "sessions": {
+    "s_34e899e20d1975": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "2d6a3fcd-1097-48e9-862b-9ba020ece2c7",
+        "model": "unknown"
+      },
+      "human_author": "mtalhajamil <muhammad.jamil@hungerstation.com>"
+    }
+  }
+}
