@@ -1,0 +1,54 @@
+README.md
+  s_34e899e20d1975::t_985fc704b24c19 39
+  s_34e899e20d1975::t_57f4aee7b4f1ac 37
+nearby/index.html
+  s_34e899e20d1975::t_e01373425c507f 16,18
+  s_34e899e20d1975::t_d9d934a52cf348 22-31,33-35
+place.html
+  s_34e899e20d1975::t_e01373425c507f 14-15
+  s_34e899e20d1975::t_d9d934a52cf348 19-30,38
+data/countries.json
+  s_34e899e20d1975::t_cb23cbb4779276 40
+site.js
+  s_34e899e20d1975::t_052a85026418ca 432-433,443
+  s_34e899e20d1975::t_86735bc6fabfc6 142,144-152,165-166,178-179,181,183-184,236-243,245,257,260-261,267,271-277,279-295,298
+styles.css
+  s_34e899e20d1975::t_9e621b675fe1e5 119-121
+  s_34e899e20d1975::t_985fc704b24c19 48,735
+  s_34e899e20d1975::t_12cd65d92cce58 21-24
+  s_34e899e20d1975::t_dc0a7b89c06501 82-83,87-88,100-101,105-106,122,124-125,140-142,146-147,601-609,613-642,647-649,651,662-665,669-696,703-709,713-721
+  s_34e899e20d1975::t_301fb8dcb97a5d 42-44,46-47,49-52,1134-1135
+  s_34e899e20d1975::t_fe692d5cbf7074 123
+  s_34e899e20d1975::t_504bd8d93b4848 722
+  s_34e899e20d1975::t_bda8a007d32300 1136-1137
+locales/en.json
+  s_34e899e20d1975::t_cb23cbb4779276 13-16
+locales/ur.json
+  s_34e899e20d1975::t_cb23cbb4779276 13-16
+index.html
+  s_34e899e20d1975::t_cb23cbb4779276 68-79
+  s_34e899e20d1975::t_d9d934a52cf348 36
+  s_34e899e20d1975::t_e01373425c507f 30-31
+templates.html
+  s_34e899e20d1975::t_cb23cbb4779276 9,11,19
+tests/site.test.cjs
+  s_34e899e20d1975::t_3360ae8e6b68cf 50,98,105,279,527,529-536,540,544-546,571-573,575,580,611-612
+  s_34e899e20d1975::t_12cd65d92cce58 280-282
+  s_34e899e20d1975::t_89eef0187ad9ac 46-47,77-81,102-104,175,204,208,210-211,214,218-219,223,228,230-233,235-240,247-253,264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3650433ce2ea6cdfa83c92847caac9b0fc34b4fd",
+  "prompts": {},
+  "sessions": {
+    "s_34e899e20d1975": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "2d6a3fcd-1097-48e9-862b-9ba020ece2c7",
+        "model": "unknown"
+      },
+      "human_author": "mtalhajamil <muhammad.jamil@hungerstation.com>"
+    }
+  }
+}
