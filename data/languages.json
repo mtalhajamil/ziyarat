@@ -1,0 +1,7 @@
+{
+  "defaultLanguage": "en",
+  "languages": [
+    {"id": "en", "direction": "ltr", "locale": "locales/en.json", "labelKey": "languageEnglish"},
+    {"id": "ur", "direction": "rtl", "locale": "locales/ur.json", "labelKey": "languageUrdu"}
+  ]
+}

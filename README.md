@@ -19,6 +19,7 @@ Open `http://localhost:8000/`, or visit `http://localhost:8000/place.html?destin
 | `index.html`, `place.html`, `nearby/index.html` | Static page shells, navigation, asset versions and content containers. |
 | `manifest.webmanifest`, `assets/icon-192.png`, `assets/icon-512.png` | Installable web-app metadata and icons. |
 | `data/destinations.json` | Ordered destination IDs for the homepage. |
+| `data/languages.json` | Supported languages, locale files, direction and default language. |
 | `data/countries.json` | Homepage country groups and coming-soon cities, including Urdu names. |
 | `locales/{en,ur}.json` | English and Urdu interface messages. |
 | `data/{madinah,makkah,badr,taif,turkiye}.json` | Each destination's card metadata and, where available, ordered places and theme. |
@@ -68,7 +69,7 @@ Keep the existing light, calm visual language: centered place heading, proportio
 3. Preserve supplied Urdu text and punctuation; only format it when requested. Put paragraph breaks in JSON as `\n\n`; the stylesheet preserves them and the template sets Urdu to `lang="ur"` and `dir="rtl"`. Translate supplied text faithfully rather than inventing additional content. Long descriptions are initially clamped to three rendered lines.
 4. New places are available at `place.html?destination=<id>&place=<slug>` without a new page.
 5. If adding a photograph, put it in `assets/images/` named for the place's stable code and set `image.src`, `alt`, `width` and `height` to its actual local path and dimensions. Image filenames may contain letters, digits, `_` and `-`; supported extensions are `jpg`, `jpeg`, `png` and `webp`. Verify the subject and reuse license; never substitute a photo of a different place.
-6. Record the source, creator, license and modifications below. Where a place photo requires visible attribution, add `image.credit` with `description`, `sourceUrl`, `license` and `licenseUrl`, following the Jummah entry. Credit URLs must be HTTPS; the place template renders the source and license links. Destination cards do not currently render image credits, so do not use an image requiring visible attribution there without implementing that support.
+6. Record the source, creator, license and modifications below. Where a place or card photo requires visible attribution, add `image.credit` with `description`, `sourceUrl`, `license` and `licenseUrl`, following the Jummah or Aleppo entry. Credit URLs must be HTTPS; the corresponding template renders the source and license links. Sample city images in `data/countries.json` use `altKey` with corresponding text in both locale files.
 
 ### Update from the spreadsheet
 
@@ -114,6 +115,13 @@ Urdu text uses a locally hosted Arabic subset of [Noto Naskh Arabic](https://fon
 - Quba Mosque: [Konevi / Pixabay](https://pixabay.com/photos/cuba-quba-cami-masjid-religion-3723174/), Pixabay Content License.
 - Taif: [Musaddek Sayek / Pexels](https://www.pexels.com/photo/scenic-view-of-taif-city-architecture-in-makkah-38048226/), Pexels License.
 - Turkiye: [Mustang Joe / Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Hagia_Sophia_Grand_Mosque,_Istanbul,_T%C3%BCrkiye_(53807697806).jpg), CC0.
+- Istanbul uses the Turkiye photograph above.
+- Bursa (`assets/images/city-bursa.webp`): [Bursa Turkey panorama 2013 3](https://commons.wikimedia.org/wiki/File:Bursa_Turkey_panorama_2013_3.jpg) by Karelj, public domain dedication. Resized and converted to WebP.
+- Amman (`assets/images/city-amman.webp`): [Amman skyline](https://commons.wikimedia.org/wiki/File:Amman_skyline.jpg) by Yucalyptus, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Resized and converted to WebP.
+- Karak (`assets/images/city-karak.webp`): [Kerak Castle from away](https://commons.wikimedia.org/wiki/File:Kerak_Castle_from_away.jpg) by Justwiki, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Resized and converted to WebP.
+- Damascus (`assets/images/city-damascus.webp`): [Umayyad Mosque courtyard and main prayer hall facade](https://commons.wikimedia.org/wiki/File:Umayyad_Mosque_courtyard_and_main_prayer_hall_facade,_Damascus.jpg) by Salwa Farwaneh Dameh, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Resized and converted to WebP.
+- Aleppo (`assets/images/city-aleppo.webp`): [Citadel of Aleppo](https://commons.wikimedia.org/wiki/File:Citadel_of_Aleppo.jpg) by Memorino, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Resized and converted to WebP; the local image is distributed under the same license.
+- Granada (`assets/images/city-granada.webp`): [Alhambra at dusk](https://commons.wikimedia.org/wiki/File:Alhambra_at_dusk.jpg) by Jebulon, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Resized and converted to WebP.
 - Masjid Qiblatain (`assets/images/MED-QIBLAT.jpg`, 960 × 1280): [Saad Alkot / Pexels](https://www.pexels.com/photo/masjid-al-qiblatain-in-medina-19858725/), [Pexels License](https://www.pexels.com/license/) (attribution not required).
 - Masjid Jummah (`assets/images/MED-JUMMA.jpg`, 1280 × 843): [“Masjid Jum'ah.jpg”](https://commons.wikimedia.org/wiki/File:Masjid_Jum%27ah.jpg) by Imam Khairul Annas, via Wikimedia Commons, under [CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/). Cropped, resized and recompressed; the local JPEG is distributed under the same license.
 - Masjid Ghamama (`assets/images/MED-GHAMAMA.jpg`, 1280 × 960): [“Mosque of Al-Ghamama 2026-05-13.jpg”](https://commons.wikimedia.org/wiki/File:Mosque_of_Al-Ghamama_2026-05-13.jpg) by FaysaLBinDaruL, via Wikimedia Commons, under [CC BY 4.0 International](https://creativecommons.org/licenses/by/4.0/). Resized and recompressed.
