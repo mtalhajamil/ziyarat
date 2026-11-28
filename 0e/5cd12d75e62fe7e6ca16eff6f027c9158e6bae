@@ -1,0 +1,46 @@
+index.html
+  s_34e899e20d1975::t_61a47e8628fadf 30-31
+locales/ur.json
+  s_34e899e20d1975::t_61a47e8628fadf 21-25
+place.html
+  s_34e899e20d1975::t_61a47e8628fadf 14-15
+nearby/index.html
+  s_34e899e20d1975::t_61a47e8628fadf 16,18
+styles.css
+  s_34e899e20d1975::t_4cf8ca02ec757f 477,564-566
+  s_34e899e20d1975::t_262a23168abdc7 567-568
+site.js
+  s_34e899e20d1975::t_61a47e8628fadf 191,291-292,300-301
+  s_34e899e20d1975::t_4cf8ca02ec757f 640
+data/countries.json
+  s_34e899e20d1975::t_61a47e8628fadf 6-10,37-45
+  s_34e899e20d1975::t_84b73b748ec3b9 36
+README.md
+  s_34e899e20d1975::t_61a47e8628fadf 72,124-127
+  s_34e899e20d1975::t_84b73b748ec3b9 123
+locales/en.json
+  s_34e899e20d1975::t_61a47e8628fadf 21-25
+tests/site.test.cjs
+  s_34e899e20d1975::t_46561a807acbf8 46,205,220,223,240-241,244-245,255-259,268,289,296-304
+  s_34e899e20d1975::t_181af60715af02 305
+tests/nearby.test.cjs
+  s_34e899e20d1975::t_4cf8ca02ec757f 84
+  s_34e899e20d1975::t_7af8eb082c0955 434,442,454-457
+  s_34e899e20d1975::t_d09542d7a1fea7 458-459
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0e5cd12d75e62fe7e6ca16eff6f027c9158e6bae",
+  "prompts": {},
+  "sessions": {
+    "s_34e899e20d1975": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "2d6a3fcd-1097-48e9-862b-9ba020ece2c7",
+        "model": "unknown"
+      },
+      "human_author": "mtalhajamil <muhammad.jamil@hungerstation.com>"
+    }
+  }
+}
