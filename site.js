@@ -568,6 +568,8 @@ function renderNearby(container, template, places) {
   const mapFrame = field(container, 'map-frame');
   const openMapButton = container.querySelector('[data-action="open-map"]');
   const closeMapButton = container.querySelector('[data-action="close-map"]');
+  const zoomInButton = container.querySelector('[data-action="zoom-in"]');
+  const zoomOutButton = container.querySelector('[data-action="zoom-out"]');
   const status = field(container, 'origin-status');
   const mapOriginStatus = field(container, 'map-origin-status');
   const originAnnouncements = [field(container, 'origin-announcement'), field(container, 'map-origin-announcement')];
@@ -587,7 +589,7 @@ function renderNearby(container, template, places) {
   const openTrip = container.querySelector('[data-action="open-trip"]');
   const setOriginStatus = message => { status.textContent = message; mapOriginStatus.textContent = message; };
   const setTripStatus = message => { for (const element of tripStatuses) element.textContent = message; };
-  const map = L.map(mapElement).setView([mappedPlaces[0].latitude, mappedPlaces[0].longitude], 12);
+  const map = L.map(mapElement, {zoomControl: false}).setView([mappedPlaces[0].latitude, mappedPlaces[0].longitude], 12);
   const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -595,6 +597,14 @@ function renderNearby(container, template, places) {
   tiles.on('tileerror', () => {
     tileStatus.textContent = t('tileError');
   });
+  const updateZoomControls = () => {
+    zoomInButton.disabled = map.getZoom() >= map.getMaxZoom();
+    zoomOutButton.disabled = map.getZoom() <= map.getMinZoom();
+  };
+  zoomInButton.addEventListener('click', () => map.zoomIn());
+  zoomOutButton.addEventListener('click', () => map.zoomOut());
+  map.on('zoomend', updateZoomControls);
+  updateZoomControls();
   let origin = null;
   let selectedOrigin = null;
   let originMarker = null;
