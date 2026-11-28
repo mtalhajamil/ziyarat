@@ -13,15 +13,26 @@
     <link rel="icon" href="assets/favicon.svg?v=20261125-1" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261125-1">
     <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
-    <link rel="stylesheet" href="styles.css?v=20261128-4">
+    <link rel="stylesheet" href="styles.css?v=20261128-5">
     <script src="assets/vendor/leaflet/leaflet.js" defer></script>
-    <script src="site.js?v=20261128-4" defer></script>
+    <script src="site.js?v=20261128-5" defer></script>
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="./" aria-label="Ziyarat home" data-i18n-aria-label="homeLabel">Ziyarat<span aria-hidden="true">.</span></a>
-      <nav class="breadcrumbs" aria-label="Breadcrumb" data-i18n-aria-label="breadcrumb"><ol><li><a href="./" data-i18n="home">Home</a></li><li aria-current="page" data-i18n="nearby">Places near me</li></ol></nav>
+      <a class="brand" href="./" aria-label="Ziyarat home" data-i18n-aria-label="homeLabel">Ziyaraat<span aria-hidden="true">.</span></a>
+      <details class="language-menu" id="language-menu">
+        <summary aria-label="Language" title="Language" data-i18n-aria-label="language" data-i18n-title="language">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+        </summary>
+        <div class="language-options" aria-label="Language" data-i18n-aria-label="language" role="group">
+          <button type="button" data-language="en" lang="en" dir="ltr" aria-pressed="true" data-i18n="languageEnglish">English</button>
+          <button type="button" data-language="ur" lang="ur" dir="rtl" aria-pressed="false" data-i18n="languageUrdu">اردو</button>
+        </div>
+      </details>
     </header>
+    <div class="breadcrumb-container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb" data-i18n-aria-label="breadcrumb"><ol><li><a href="./" data-i18n="home">Home</a></li><li aria-current="page" data-i18n="nearby">Places near me</li></ol></nav>
+    </div>
     <main>
       <p id="load-status" role="status"></p>
       <noscript><p>JavaScript is required to load the map.</p></noscript>

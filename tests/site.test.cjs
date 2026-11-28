@@ -43,11 +43,11 @@ class Element {
 function fragment(kind) {
   const node = new Element();
   const fields = kind === 'destination'
-    ? ['name', 'image', 'status']
-    : kind === 'city' ? ['name', 'status']
+    ? ['name', 'image', 'status', 'country', 'description']
+    : kind === 'city' ? ['name', 'status', 'country']
     : ['name', 'image', 'map', 'map-unavailable', 'english', 'urdu', 'image-credit', 'image-source', 'image-license',
       'image-placeholder', 'descriptions', 'description-empty',
-      'english-panel', 'urdu-panel', 'language-en', 'language-ur',
+      'english-panel', 'urdu-panel',
       'english-more', 'urdu-more', 'video'];
   for (const name of fields) node.fields[`[data-field="${name}"]`] = new Element();
   if (kind === 'place') {
@@ -74,7 +74,11 @@ async function loadPage(mode, fail = false, slug = '', destination = 'madinah', 
   let historyIndex = 0;
   const breadcrumb = new Element();
   const destinationBreadcrumb = new Element();
-  const countrySelector = new Element();
+  const countryMenu = new Element();
+  const countryOptions = new Element();
+  const countryCurrent = new Element();
+  const countrySummary = new Element();
+  countryMenu.querySelector = selector => selector === 'summary' ? countrySummary : null;
   const languageMenu = new Element();
   const languageSummary = new Element();
   const languageButtons = ['en', 'ur'].map(language => {
@@ -91,12 +95,14 @@ async function loadPage(mode, fail = false, slug = '', destination = 'madinah', 
     title: '',
     body: {style: {setProperty() {}}},
     documentElement: {},
-    querySelectorAll(selector) { return selector === '[data-i18n]' && mode === 'home' ? languageButtons : []; },
+    querySelectorAll(selector) { return selector === '[data-i18n]' ? languageButtons : []; },
     getElementById(id) {
       if (id === 'load-status') return status;
       if (id === 'destination-breadcrumb') return destinationBreadcrumb;
-      if (id === 'country-select' && mode === 'home') return countrySelector;
-      if (id === 'language-menu' && mode === 'home') return languageMenu;
+      if (id === 'country-filter' && mode === 'home') return countryMenu;
+      if (id === 'country-options' && mode === 'home') return countryOptions;
+      if (id === 'country-filter-current' && mode === 'home') return countryCurrent;
+      if (id === 'language-menu') return languageMenu;
       return id === (mode === 'home' ? 'destination-list' : 'place-content') ? content : null;
     },
     querySelector(selector) {
@@ -166,7 +172,7 @@ async function loadPage(mode, fail = false, slug = '', destination = 'madinah', 
     window.history.state = historyStates[index];
     window.events.popstate?.({state: historyStates[index]});
   }
-  return {context, status, content, requests, navigations, historyEntries, goToHistory, breadcrumb, destinationBreadcrumb, countrySelector, languageMenu, languageSummary, languageButtons, saved};
+  return {context, status, content, requests, navigations, historyEntries, goToHistory, breadcrumb, destinationBreadcrumb, countryMenu, countryOptions, countryCurrent, countrySummary, languageMenu, languageSummary, languageButtons, saved};
 }
 
 test('homepage provides a reachable social preview without JavaScript', () => {
@@ -195,41 +201,56 @@ test('renders destination data and links only available pages', async () => {
     const name = card.fields['[data-field="name"]'];
     return name.children[0]?.textContent || name.textContent;
   }),
-    ['Makkah', 'Madinah', 'Badr', 'Taif']);
+    ['Makkah', 'Madinah', 'Badr', 'Taif', 'Istanbul', 'Bursa', 'Amman', 'Karak', 'Damascus', 'Aleppo', 'Granada']);
   const link = cards[1].fields['[data-field="name"]'].children[0];
   assert.equal(link.href, 'place.html?destination=madinah');
   assert.equal(link.textContent, 'Madinah');
-  assert.equal(cards[1].fields['[data-field="status"]'].textContent, data['data/destinations.json'][1].description);
+  assert.equal(cards[1].fields['[data-field="description"]'].textContent, data['data/destinations.json'][1].description);
   for (const index of [0, 2]) {
-    assert.equal(cards[index].fields['[data-field="status"]'].textContent, data['data/destinations.json'][index].description);
+    assert.equal(cards[index].fields['[data-field="status"]'].textContent, 'Open');
+    assert.equal(cards[index].fields['[data-field="description"]'].textContent, data['data/destinations.json'][index].description);
     assert.equal(cards[index].fields['[data-field="name"]'].children[0].href, data['data/destinations.json'][index].page);
   }
-  for (const card of [cards[3]]) {
+  for (const card of cards.slice(3)) {
     assert.equal(card.fields['[data-field="status"]'].textContent, 'Coming soon');
     assert.equal(card.fields['[data-field="name"]'].children.length, 0);
   }
+  assert.deepEqual(cards.map(card => card.fields['[data-field="country"]'].textContent),
+    ['Saudi Arabia', 'Saudi Arabia', 'Saudi Arabia', 'Saudi Arabia', 'Türkiye', 'Türkiye', 'Jordan', 'Jordan', 'Syria', 'Syria', 'Spain']);
 });
 
 test('country selection shows requested cities as coming soon without links', async () => {
-  const {countrySelector, content} = await loadPage('home');
+  const {countryMenu, countryOptions, countryCurrent, countrySummary, content} = await loadPage('home');
   const expected = {
     turkiye: ['Istanbul', 'Bursa'],
     jordan: ['Amman', 'Karak'],
     syria: ['Damascus', 'Aleppo'],
-    spain: ['Granada (Gharnata)']
+    spain: ['Granada']
   };
-  assert.deepEqual(countrySelector.children.map(option => option.value),
-    ['saudi-arabia', ...Object.keys(expected)]);
-  assert.match(countrySelector.children[1].textContent, /Coming soon/);
+  assert.deepEqual(countryOptions.children.map(option => option.dataset.country),
+    ['all', 'saudi-arabia', ...Object.keys(expected)]);
+  assert.equal(countryCurrent.textContent, 'All countries');
+  assert.equal(countryOptions.children[0].getAttribute('aria-pressed'), 'true');
   for (const [country, cities] of Object.entries(expected)) {
-    countrySelector.value = country;
-    countrySelector.events.change();
+    const option = countryOptions.children.find(button => button.dataset.country === country);
+    countryMenu.open = true;
+    option.events.click();
+    assert.equal(option.getAttribute('aria-pressed'), 'true');
+    assert.equal(countryMenu.open, false);
+    assert.equal(countrySummary.focused, true);
     const cards = content.children[0].children;
     assert.deepEqual(cards.map(card => card.fields['[data-field="name"]'].textContent), cities);
     for (const card of cards) {
       assert.equal(card.fields['[data-field="status"]'].textContent, 'Coming soon');
       assert.equal(card.fields['[data-field="name"]'].children.length, 0);
     }
+    countryOptions.children[0].events.click();
+    assert.equal(content.children[0].children.length, 11);
+    countryMenu.open = true;
+    countrySummary.focused = false;
+    countryMenu.events.keydown({key: 'Escape'});
+    assert.equal(countryMenu.open, false);
+    assert.equal(countrySummary.focused, true);
   }
 });
 
@@ -240,8 +261,7 @@ test('Urdu preference persists across pages, uses RTL, and selects Urdu descript
   assert.equal(home.languageButtons[1].getAttribute('aria-pressed'), 'true');
   assert.deepEqual(home.languageButtons.map(button => button.textContent), ['English', 'اردو']);
   assert.equal(home.content.children[0].children[1].fields['[data-field="name"]'].children[0].textContent, 'مدینہ منورہ');
-  home.countrySelector.value = 'turkiye';
-  home.countrySelector.events.change();
+  home.countryOptions.children.find(button => button.dataset.country === 'turkiye').events.click();
   assert.deepEqual(home.content.children[0].children.map(card => card.fields['[data-field="name"]'].textContent), ['استنبول', 'برصہ']);
   assert.equal(home.content.children[0].children[0].fields['[data-field="status"]'].textContent, 'جلد دستیاب');
   home.languageMenu.open = true;
@@ -256,7 +276,10 @@ test('Urdu preference persists across pages, uses RTL, and selects Urdu descript
   assert.equal(place.destinationBreadcrumb.textContent, 'مدینہ منورہ');
   assert.equal(place.content.children[0].fields['[data-field="name"]'].textContent, 'مسجد قبا');
   assert.equal(place.content.children[0].fields['[data-field="urdu-panel"]'].hidden, false);
-  assert.equal(place.content.children[0].fields['[data-field="language-ur"]'].ariaPressed, 'true');
+  assert.equal(place.languageButtons[1].getAttribute('aria-pressed'), 'true');
+  place.languageButtons[0].events.click();
+  assert.equal(place.saved['ziyarat-language'], 'en');
+  assert.equal(place.saved.reloaded, true);
 });
 
 test('locale files contain matching nonempty interface keys', () => {
@@ -501,41 +524,26 @@ test('Makkah and Badr load their own data, placeholders and local navigation', a
   assert.match(status.textContent, /Unable to load content/);
 });
 
-test('descriptions default to English and switch languages without changing text', async () => {
+test('descriptions follow the global language without changing text', async () => {
   for (const place of data['data/madinah.json'].filter(place => place.english !== undefined)) {
-    const {content} = await loadPage('place', false, place.slug);
-    const view = content.children[0];
-    const english = view.fields['[data-field="english-panel"]'];
-    const urdu = view.fields['[data-field="urdu-panel"]'];
-    const enButton = view.fields['[data-field="language-en"]'];
-    const urButton = view.fields['[data-field="language-ur"]'];
-    assert.equal(english.hidden, false);
-    assert.equal(urdu.hidden, true);
-    assert.equal(enButton.ariaPressed, 'true');
-    assert.equal(urButton.ariaPressed, 'false');
-    urButton.events.click();
-    assert.equal(english.hidden, true);
-    assert.equal(urdu.hidden, false);
-    assert.equal(enButton.ariaPressed, 'false');
-    assert.equal(urButton.ariaPressed, 'true');
-    enButton.events.click();
-    assert.equal(english.hidden, false);
-    assert.equal(urdu.hidden, true);
-    assert.equal(enButton.ariaPressed, 'true');
-    assert.equal(urButton.ariaPressed, 'false');
-    assert.equal(view.fields['[data-field="english"]'].textContent, place.english);
-    assert.equal(view.fields['[data-field="urdu"]'].textContent, place.urdu);
+    for (const language of ['en', 'ur']) {
+      const {content} = await loadPage('place', false, place.slug, 'madinah', language);
+      const view = content.children[0];
+      assert.equal(view.fields['[data-field="english-panel"]'].hidden, language !== 'en');
+      assert.equal(view.fields['[data-field="urdu-panel"]'].hidden, language !== 'ur');
+      assert.equal(view.fields['[data-field="english"]'].textContent, place.english);
+      assert.equal(view.fields['[data-field="urdu"]'].textContent, place.urdu);
+    }
   }
   const template = fs.readFileSync('templates.html', 'utf8');
   assert.match(template, /data-field="urdu-panel" lang="ur" dir="rtl"/);
-  assert.match(template, /aria-controls="english-description"/);
-  assert.match(template, /aria-controls="urdu-description"/);
+  assert.doesNotMatch(template, /language-toggle|data-field="language-(?:en|ur)"/);
   assert.doesNotMatch(template, /id="(?:english|urdu)-heading"/);
   assert.match(template, /aria-label="English description"/);
   assert.match(template, /aria-label="Urdu description"/);
-  const {content} = await loadPage('place', false, 'saqia');
-  assert.equal(content.children[0].fields['[data-field="descriptions"]'].hidden, false);
-  assert.equal(typeof content.children[0].fields['[data-field="language-en"]'].events.click, 'function');
+  for (const page of ['index.html', 'place.html', 'nearby/index.html']) {
+    assert.match(fs.readFileSync(page, 'utf8'), /id="language-menu"/);
+  }
 });
 
 test('description previews expand after three lines and omit redundant controls', async () => {
@@ -560,23 +568,22 @@ test('description previews expand after three lines and omit redundant controls'
   more.events.click();
   assert.equal(english.dataset.collapsed, 'true');
   assert.equal(more.getAttribute('aria-expanded'), 'false');
-  view.fields['[data-field="language-ur"]'].events.click();
-  const urduMore = view.fields['[data-field="urdu-more"]'];
+  vm.runInContext("language = 'ur'; renderPlaces(container, {content: {kind: 'place'}}, places)", context);
+  const urduView = context.container.children[0];
+  const urduMore = urduView.fields['[data-field="urdu-more"]'];
   assert.equal(urduMore.hidden, false);
-  assert.equal(view.fields['[data-field="urdu"]'].dataset.collapsed, 'true');
+  assert.equal(urduView.fields['[data-field="urdu"]'].dataset.collapsed, 'true');
   assert.equal(urduMore.getAttribute('aria-label'), 'مزید تفصیل دکھائیں');
   urduMore.events.click();
   assert.equal(urduMore.getAttribute('aria-label'), 'کم تفصیل دکھائیں');
 
+  vm.runInContext("language = 'en'", context);
   context.container = new Element(); context.container.dataset.destination = "madinah";
   context.container.dataset = {placeSlug: 'quba', destination: 'madinah'};
   context.places = [{...data['data/madinah.json'][0], english: 'Brief.', urdu: 'مختصر۔'}];
   vm.runInContext("renderPlaces(container, {content: {kind: 'place'}}, places)", context);
   const short = context.container.children[0].fields['[data-field="english-more"]'];
   assert.equal(short.hidden, true);
-  context.container.children[0].fields['[data-field="language-ur"]'].events.click();
-  assert.equal(context.container.children[0].fields['[data-field="urdu-more"]'].hidden, true);
-  context.container.children[0].fields['[data-field="language-en"]'].events.click();
   context.container.children[0].fields['[data-field="english"]']._scrollHeight = 100;
   context.window.events.resize();
   assert.equal(short.hidden, false);
@@ -601,9 +608,8 @@ test('supports Urdu-only descriptions without inventing an English translation',
   const view = context.container.children[0];
   assert.equal(view.fields['[data-field="english"]'].textContent, 'English translation coming soon.');
   assert.equal(view.fields['[data-field="urdu"]'].textContent, urdu);
-  assert.equal(view.fields['[data-field="language-en"]'].ariaPressed, 'true');
-  view.fields['[data-field="language-ur"]'].events.click();
-  assert.equal(view.fields['[data-field="urdu-panel"]'].hidden, false);
+  assert.equal(view.fields['[data-field="english-panel"]'].hidden, false);
+  assert.equal(view.fields['[data-field="urdu-panel"]'].hidden, true);
 });
 
 test('places map and video actions in a responsive shared row', () => {

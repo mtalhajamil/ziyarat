@@ -139,12 +139,17 @@ function getTemplate(document, id) {
   return template;
 }
 
-function renderDestinations(container, template, destinations) {
-  if (!Array.isArray(destinations) || destinations.length === 0) {
-    throw new Error('Destination data must contain at least one destination.');
-  }
+function renderDestinations(container, templates, entries) {
   const cards = document.createDocumentFragment();
-  for (const destination of destinations) {
+  for (const {country, destination, city} of entries) {
+    if (city) {
+      const card = document.importNode(getTemplate(templates, 'city-template').content, true);
+      field(card, 'country').textContent = localizedName(country);
+      field(card, 'name').textContent = localizedName(city);
+      field(card, 'status').textContent = t('comingSoon');
+      cards.append(card);
+      continue;
+    }
     requireText(destination.name, 'destination name');
     validateImage(destination.image);
     if (destination.page !== undefined &&
@@ -157,7 +162,8 @@ function renderDestinations(container, template, destinations) {
       requireText(destination.description, 'destination description');
     }
 
-    const card = document.importNode(template.content, true);
+    const card = document.importNode(getTemplate(templates, 'destination-template').content, true);
+    field(card, 'country').textContent = localizedName(country);
     const name = field(card, 'name');
     name.textContent = localizedName(destination);
     setImage(field(card, 'image'), destination.image);
@@ -169,11 +175,13 @@ function renderDestinations(container, template, destinations) {
       link.textContent = localizedName(destination);
       name.replaceChildren(link);
       if (destination.description) {
-        status.textContent = language === 'ur' && destination.urduDescription
+        const description = field(card, 'description');
+        description.textContent = language === 'ur' && destination.urduDescription
           ? destination.urduDescription : destination.description;
-      } else {
-        status.hidden = true;
+        description.hidden = false;
       }
+      status.textContent = t('open');
+      status.classList.add('is-open');
     } else {
       status.textContent = t('comingSoon');
     }
@@ -225,9 +233,16 @@ async function loadDestinations() {
 }
 
 function setupCountries(container, templates, destinations, countries) {
-  const selector = document.getElementById('country-select');
-  if (!selector || !Array.isArray(countries) || !countries.length) throw new Error('Invalid country data.');
+  const menu = document.getElementById('country-filter');
+  const options = document.getElementById('country-options');
+  const current = document.getElementById('country-filter-current');
+  if (!menu || !options || !current || !Array.isArray(countries) || !countries.length) {
+    throw new Error('Invalid country data.');
+  }
+  const summary = menu.querySelector('summary');
+  if (!summary) throw new Error('Missing country filter control.');
   const ids = new Set();
+  const entries = [];
   for (const country of countries) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(country.id) || ids.has(country.id)) {
       throw new Error('Invalid or duplicate country.');
@@ -236,55 +251,51 @@ function setupCountries(container, templates, destinations, countries) {
     requireText(country.name, 'country name');
     requireText(country.urduName, 'Urdu country name');
     if (Boolean(country.destinations) === Boolean(country.cities)) throw new Error('Invalid country cities.');
-    const option = document.createElement('option');
-    option.value = country.id;
-    option.textContent = country.cities
-      ? `${localizedName(country)} — ${t('comingSoon')}` : localizedName(country);
-    selector.append(option);
-  }
-  function renderCountry() {
-    const country = countries.find(item => item.id === selector.value);
-    if (!country) throw new Error('Unknown country.');
     if (country.destinations) {
       if (!Array.isArray(country.destinations) || !country.destinations.length ||
           new Set(country.destinations).size !== country.destinations.length) throw new Error('Invalid country destinations.');
-      const selected = country.destinations.map(id => {
+      for (const id of country.destinations) {
         const destination = destinations.find(item => item.id === id);
         if (!destination) throw new Error(`Unknown country destination: ${id}.`);
-        return destination;
-      });
-      renderDestinations(container, getTemplate(templates, 'destination-template'), selected);
+        entries.push({country, destination});
+      }
     } else {
       if (!Array.isArray(country.cities) || !country.cities.length) throw new Error('Invalid country cities.');
-      const cards = document.createDocumentFragment();
-      const template = getTemplate(templates, 'city-template');
       for (const city of country.cities) {
         requireText(city.name, 'city name');
         requireText(city.urduName, 'Urdu city name');
-        const card = document.importNode(template.content, true);
-        field(card, 'name').textContent = localizedName(city);
-        field(card, 'status').textContent = t('comingSoon');
-        cards.append(card);
+        entries.push({country, city});
       }
-      container.replaceChildren(cards);
     }
   }
-  let savedCountry;
-  try {
-    savedCountry = window.localStorage.getItem('ziyarat-country');
-  } catch (error) {
-    console.warn('Country preference could not be read:', error);
+  const buttons = [];
+  function chooseCountry(id) {
+    const country = countries.find(item => item.id === id);
+    if (id !== 'all' && !country) throw new Error('Unknown country.');
+    current.textContent = country ? localizedName(country) : t('allCountries');
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.country === id));
+    renderDestinations(container, templates, id === 'all' ? entries : entries.filter(entry => entry.country.id === id));
   }
-  selector.value = ids.has(savedCountry) ? savedCountry : countries[0].id;
-  selector.addEventListener('change', () => {
-    try {
-      window.localStorage.setItem('ziyarat-country', selector.value);
-    } catch (error) {
-      console.warn('Country preference could not be saved:', error);
+  for (const country of [{id: 'all', name: t('allCountries')}, ...countries]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.country = country.id;
+    button.textContent = country.id === 'all' ? country.name : localizedName(country);
+    button.addEventListener('click', () => {
+      chooseCountry(country.id);
+      menu.open = false;
+      summary.focus();
+    });
+    buttons.push(button);
+    options.append(button);
+  }
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.open) {
+      menu.open = false;
+      summary.focus();
     }
-    renderCountry();
   });
-  renderCountry();
+  chooseCountry('all');
 }
 
 function renderPlaces(container, template, places, slug = container.dataset.placeSlug, animate = false) {
@@ -389,8 +400,6 @@ function renderPlaces(container, template, places, slug = container.dataset.plac
     urdu.textContent = place.urdu ?? t('urduSoon');
     const englishPanel = field(content, 'english-panel');
     const urduPanel = field(content, 'urdu-panel');
-    const englishButton = field(content, 'language-en');
-    const urduButton = field(content, 'language-ur');
     function preparePreview(panel, paragraph, button, moreLabel, lessLabel, moreText, lessText) {
       if (panel.hidden) return;
       const expanded = button.getAttribute('aria-expanded') === 'true';
@@ -420,21 +429,8 @@ function renderPlaces(container, template, places, slug = container.dataset.plac
     const urLabels = [t('urduShowMoreDescription'), t('urduShowLessDescription'), t('urduShowMore'), t('urduShowLess')];
     bindPreview(english, englishMore, ...enLabels);
     bindPreview(urdu, urduMore, ...urLabels);
-    function setLanguage(language) {
-      const isEnglish = language === 'en';
-      englishPanel.hidden = !isEnglish;
-      urduPanel.hidden = isEnglish;
-      englishButton.ariaPressed = String(isEnglish);
-      urduButton.ariaPressed = String(!isEnglish);
-      preparePreview(
-        isEnglish ? englishPanel : urduPanel,
-        isEnglish ? english : urdu,
-        isEnglish ? englishMore : urduMore,
-        ...(isEnglish ? enLabels : urLabels)
-      );
-    }
-    englishButton.addEventListener('click', () => setLanguage('en'));
-    urduButton.addEventListener('click', () => setLanguage('ur'));
+    englishPanel.hidden = language !== 'en';
+    urduPanel.hidden = language !== 'ur';
     if (placeResizeHandler) window.removeEventListener('resize', placeResizeHandler);
     placeResizeHandler = () => {
       if (englishPanel.hidden) {
@@ -444,7 +440,7 @@ function renderPlaces(container, template, places, slug = container.dataset.plac
       }
     };
     window.addEventListener('resize', placeResizeHandler);
-    initializeDescriptions = () => setLanguage(language);
+    initializeDescriptions = placeResizeHandler;
   } else {
     descriptions.hidden = true;
     descriptionEmpty.hidden = false;
