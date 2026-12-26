@@ -88,7 +88,7 @@ function planSync(csvs, originalDocuments) {
     }
     if (typeof csvs[destination] !== 'string') throw new Error(`Missing ${destination} CSV.`);
     const rows = parseCsv(csvs[destination]);
-    const headers = ['Name', 'Location', 'Latitude', 'Longitude', 'Video Link', 'Description'];
+    const headers = ['Name', 'Location', 'Latitude', 'Longitude', 'Video Link', 'Description Urdu', 'Description English'];
     const matches = rows.map((row, index) => ({row, index})).filter(({row}) =>
       row.some(cell => ['Code', 'Site Code'].includes(cell.trim())) &&
       headers.every(header => row.some(cell => cell.trim() === header)));
@@ -106,7 +106,7 @@ function planSync(csvs, originalDocuments) {
       const row = rows[index];
       const get = key => (row[positions[key]] ?? '').trim();
       const code = get('Code');
-      if (!code && ['Name', 'Location', 'Latitude', 'Longitude', 'Video Link', 'Description'].every(key => !get(key))) continue;
+      if (!code && headers.every(key => !get(key))) continue;
       if (!new RegExp(`^${tab.prefix}-[A-Z0-9]+(?:-[A-Z0-9]+)*$`).test(code)) {
         throw new Error(`Invalid or missing ${destination} code at CSV row ${index + 1}.`);
       }
@@ -121,7 +121,8 @@ function planSync(csvs, originalDocuments) {
         }
       };
       const name = get('Name'), location = get('Location'), video = get('Video Link');
-      const latitude = get('Latitude'), longitude = get('Longitude'), description = get('Description');
+      const latitude = get('Latitude'), longitude = get('Longitude');
+      const urdu = get('Description Urdu'), english = get('Description English');
       if (name) {
         if (/[\r\n\x00-\x1f]/.test(name)) throw new Error(`Invalid name for ${code}.`);
         set('name', name);
@@ -152,14 +153,21 @@ function planSync(csvs, originalDocuments) {
           set('longitude', lon);
         }
       }
-      if (description && !/\p{Script=Arabic}/u.test(description)) {
-        throw new Error(`Description language for ${code} is unclear; review it before importing.`);
+      if (urdu && !/\p{Script=Arabic}/u.test(urdu)) {
+        throw new Error(`Urdu description language for ${code} is unclear; review it before importing.`);
       }
       const normalized = value => value.normalize('NFC').replace(/\s+/gu, ' ').trim();
-      if (description && (typeof place.urdu !== 'string' ||
-          normalized(place.urdu) !== normalized(description))) {
+      if (urdu && (typeof place.urdu !== 'string' ||
+          normalized(place.urdu) !== normalized(urdu))) {
         if (place.english) warnings.push(`${code}: review the existing English translation after the Urdu text changes.`);
-        set('urdu', description);
+        set('urdu', urdu);
+      }
+      if (english) {
+        if (typeof place.english !== 'string' || !place.english.trim()) {
+          set('english', english);
+        } else if (normalized(place.english) !== normalized(english)) {
+          warnings.push(`${code}: sheet English differs from the curated translation; preserved the existing text for review.`);
+        }
       }
       if ((place.latitude !== undefined || place.longitude !== undefined) &&
           (!Number.isFinite(place.latitude) || !Number.isFinite(place.longitude) ||
