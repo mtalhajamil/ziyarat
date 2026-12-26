@@ -162,12 +162,12 @@ function planSync(csvs, originalDocuments) {
         if (place.english) warnings.push(`${code}: review the existing English translation after the Urdu text changes.`);
         set('urdu', urdu);
       }
-      if (english) {
-        if (typeof place.english !== 'string' || !place.english.trim()) {
-          set('english', english);
-        } else if (normalized(place.english) !== normalized(english)) {
-          warnings.push(`${code}: sheet English differs from the curated translation; preserved the existing text for review.`);
+      if (english && place.english !== english) {
+        if (typeof place.english === 'string' && place.english.trim() && place.curatedEnglish === undefined) {
+          set('curatedEnglish', place.english);
+          warnings.push(`${code}: preserved the previous English translation in curatedEnglish.`);
         }
+        set('english', english);
       }
       if ((place.latitude !== undefined || place.longitude !== undefined) &&
           (!Number.isFinite(place.latitude) || !Number.isFinite(place.longitude) ||

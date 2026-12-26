@@ -63,20 +63,24 @@ test('sync joins by code, preserves unmanaged and blank fields, and does not mut
   assert.equal(unicode.documents.madinah.places[0].urdu, data.madinah.places[0].urdu);
 });
 
-test('separate description columns import English without replacing curated translations', () => {
+test('separate descriptions use sheet English and preserve the original curated translation', () => {
   const data = docs();
   const plan = planSync(csvs(
     row('MED-QUBA', '', '', '', '', '', 'نئی تفصیل', 'A different translation') +
     row('MED-TOOBA', '', '', '', '', '', 'اردو تفصیل', 'English description')
   ), data);
   assert.equal(plan.documents.madinah.places[0].urdu, 'نئی تفصیل');
-  assert.equal(plan.documents.madinah.places[0].english, 'Keep translation');
-  assert.ok(plan.warnings.some(warning => warning.includes('MED-QUBA') && warning.includes('curated translation')));
+  assert.equal(plan.documents.madinah.places[0].english, 'A different translation');
+  assert.equal(plan.documents.madinah.places[0].curatedEnglish, 'Keep translation');
+  assert.ok(plan.warnings.some(warning => warning.includes('MED-QUBA') && warning.includes('curatedEnglish')));
   assert.equal(plan.documents.madinah.places[1].urdu, 'اردو تفصیل');
   assert.equal(plan.documents.madinah.places[1].english, 'English description');
   assert.ok(plan.changes.some(change => change.code === 'MED-TOOBA' && change.field === 'english'));
   const blank = planSync(csvs(row('MED-QUBA', '', '', '', '', '', '', '')), data);
   assert.equal(blank.documents.madinah.places[0].english, 'Keep translation');
+  const second = planSync(csvs(row('MED-QUBA', '', '', '', '', '', '', 'Updated again')), plan.documents);
+  assert.equal(second.documents.madinah.places[0].english, 'Updated again');
+  assert.equal(second.documents.madinah.places[0].curatedEnglish, 'Keep translation');
 });
 
 test('invalid sheets fail before any data is returned', () => {
