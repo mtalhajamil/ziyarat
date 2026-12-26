@@ -1,0 +1,31 @@
+README.md
+  s_34e899e20d1975::t_8555a8fccbbcfc 86
+data/makkah.json
+  s_34e899e20d1975::t_8555a8fccbbcfc 114-118,121-125,130-134,139-143,148-152,157-161,166-170
+  s_34e899e20d1975::t_69f4e7ffc30ad2 51-53,67-69,97-99,119-120,126-129,135-138,144-147,153-156,162-165,171-174
+tests/site.test.cjs
+  s_34e899e20d1975::t_0082cb38a31a8d 394,550-552,559-560,562,569,580-582,591
+  s_34e899e20d1975::t_0bd0069ea987b0 611-612,614
+scripts/update-from-sheet.cjs
+  s_34e899e20d1975::t_8555a8fccbbcfc 165-168,170
+data/madinah.json
+  s_34e899e20d1975::t_69f4e7ffc30ad2 26,30-31,50,54-55,68,72-73,92,96-97,118,121-122,135,139,142-143,163,166-167,187,190-191,211,214-215,223,226-227,235,238-239,259,262-263,283,286-287,296,299-300,321,324-325,345,348-349,357,360-361,369,372-373,381,384-385,393,396-397,406-408,415-417,426-428,436,439-440,448,451-452,461-463,472-474
+tests/sheet-sync.test.cjs
+  s_34e899e20d1975::t_8555a8fccbbcfc 66,73-75,81-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a37a06bc3eca6cbaeb189b8a270af7de5f58fc54",
+  "prompts": {},
+  "sessions": {
+    "s_34e899e20d1975": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "2d6a3fcd-1097-48e9-862b-9ba020ece2c7",
+        "model": "unknown"
+      },
+      "human_author": "mtalhajamil <muhammad.jamil@hungerstation.com>"
+    }
+  }
+}
