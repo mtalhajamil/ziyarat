@@ -391,7 +391,7 @@ test('renders each supplied place and navigates using shared page URLs', async (
   const places = data['data/madinah.json'];
   assert.deepEqual(places.map(place => place.name), [
     'Masjid Quba', 'Masjid Jummah', 'Masjid Qiblatain', 'Masjid Ghamama',
-    'Masjid al-Saqia', 'Masjid Umar (R.A)', "Ka'b bin Ashraf Ka Qila",
+    'Masjid al-Saqia', 'Masjid Umar (R.A)', "Ka'b bin Ashraf's Qila",
     'Masjid-e-Shaykhain', 'Jabal-e-Uhud', 'Jabal-e-Ruma', 'Masjid Fasih',
     'Masjid-e-Rayah', "Masjid-e-Sab'ah", 'Masjid-e-Fath',
     'Masjid-e-Utban bin Malik (R.A)', 'Masjid Banu Unaif',
@@ -547,24 +547,26 @@ test('Makkah and Badr load their own data, placeholders and local navigation', a
   const makkah = data['data/makkah.json'];
   assert.deepEqual(makkah.map(place => place.sourceCode), [
     'MAK-HUDAYBIYYAH', 'MAK-THAWR', 'MAK-HIJRAH', 'MAK-ABU-BAKR', 'MAK-IBN-ZUBAIR',
-    'MAK-ASMA-ABI-BAKR', 'MAK-IBN-UMAR', 'MAK-BAYAH', 'MAK-KHUBAYB', 'MAK-MAIMOONA'
+    'MAK-ASMA-ABI-BAKR', 'MAK-IBN-UMAR', 'MAK-BAYAH', 'MAK-KHUBAYB', 'MAK-MAIMOONA',
+    'MAK-WADI-HALEEMA', 'MAK-ABU-QUBAIS', 'MAK-MOUNT-ABU-QUBAIS', 'MAK-HIRA',
+    'MAK-SHUBAIKA', 'MAK-MUALLAA', 'MAK-JINN'
   ]);
   assert.deepEqual(makkah.map(place => place.name), [
     'Masjid Al-Hudaybiyyah (Al-Shumaisi)', 'Ghar Thawr (Cave of Thawr / جبل ثور)',
     'Masjid Al-Hijrah', 'Masjid Abu Bakr As-Siddiq (Makkah)', 'Maqam e Abdullah Ibn Zubair RA',
     'Maqam e Asma Binte Abi Bakr RA', 'Grave of Abdullah Ibn Umar RA',
     "Masjid Al-Bay'ah (مسجد البيعة / عقبة)", 'Masjid Khubayb Bin Adiy RA (Tan\'im)',
-    'Grave of Hazrat Maimoona RA (Saraf)'
+    'Grave of Hazrat Maimoona RA (Saraf)', 'Wadi e Haleema', 'Abu Qubais', 'Mount Abu Qubais',
+    'Gar e Hira (Cave of Hira)', 'Al-Shubaika Cementry', 'Al Muallaa Cemetery', 'Masjid Jinn'
   ]);
-  assert.deepEqual(makkah.map(place => new URL(place.mapUrl).searchParams.get('query')), [
+  assert.deepEqual(makkah.slice(0, 10).map(place => new URL(place.mapUrl).searchParams.get('query')), [
     'Masjid Al-Hudaybiyyah (Al-Shumaisi), Makkah', 'Ghar Thawr (Cave of Thawr / جبل ثور), Makkah',
     'Masjid Al-Hijrah, Makkah', 'Masjid Abu Bakr As-Siddiq (Makkah), Makkah',
     'Maqam e Abdullah Ibn Zubair RA, Makkah', 'Maqam e Asma Binte Abi Bakr RA, Makkah',
     'Grave of Abdullah Ibn Umar RA, Makkah', "Masjid Al-Bay'ah (مسجد البيعة / عقبة), Makkah",
     "Masjid Khubayb Bin Adiy RA (Tan'im), Makkah", 'Grave of Hazrat Maimoona RA (Saraf), Makkah'
   ]);
-  assert.ok(makkah.every(place => !place.videoUrl && !place.english && !place.urdu));
-  for (const [destination, count] of [['makkah', 10], ['badr', 6]]) {
+  for (const [destination, count] of [['makkah', 17], ['badr', 6]]) {
     const places = data[`data/${destination}.json`];
     assert.equal(places.length, count);
     for (const place of places) {
@@ -575,7 +577,9 @@ test('Makkah and Badr load their own data, placeholders and local navigation', a
       const view = content.children[0];
       assert.equal(view.fields['[data-field="name"]'].textContent, place.name);
       assert.equal(view.fields['[data-field="map"]'].href, place.mapUrl);
-      assert.equal(new URL(place.mapUrl).searchParams.get('query'), `${place.name}, ${destination === 'makkah' ? 'Makkah' : 'Badr'}`);
+      if (new URL(place.mapUrl).hostname === 'www.google.com') {
+        assert.equal(new URL(place.mapUrl).searchParams.get('query'), `${place.name}, ${destination === 'makkah' ? 'Makkah' : 'Badr'}`);
+      }
       assert.equal(view.fields['[data-field="image-placeholder"]'].hidden, Boolean(place.image));
       if (place.image) {
         assert.equal(place.image.src, `assets/images/${place.sourceCode}.jpg`);
@@ -584,7 +588,7 @@ test('Makkah and Badr load their own data, placeholders and local navigation', a
         assert.equal(view.fields['[data-field="image-source"]'].textContent, place.image.credit.description);
         assert.equal(view.fields['[data-field="image-license"]'].href, place.image.credit.licenseUrl);
       }
-      assert.equal(view.fields['[data-field="description-empty"]'].hidden, false);
+      assert.equal(view.fields['[data-field="description-empty"]'].hidden, Boolean(place.english || place.urdu));
       view.fields['[data-action="next"]'].events.click();
       const nextPlace = places[(places.indexOf(place) + 1) % count];
       assert.equal(content.children[0].fields['[data-field="name"]'].textContent, nextPlace.name);
@@ -604,9 +608,10 @@ test('Makkah and Badr load their own data, placeholders and local navigation', a
 });
 
 test('descriptions follow the global language without changing text', async () => {
-  for (const place of data['data/madinah.json'].filter(place => place.english !== undefined)) {
+  for (const [destination, place] of ['madinah', 'makkah'].flatMap(id =>
+    data[`data/${id}.json`].filter(place => place.english !== undefined).map(place => [id, place]))) {
     for (const language of ['en', 'ur']) {
-      const {content} = await loadPage('place', false, place.slug, 'madinah', language);
+      const {content} = await loadPage('place', false, place.slug, destination, language);
       const view = content.children[0];
       assert.equal(view.fields['[data-field="english-panel"]'].hidden, language !== 'en');
       assert.equal(view.fields['[data-field="urdu-panel"]'].hidden, language !== 'ur');
