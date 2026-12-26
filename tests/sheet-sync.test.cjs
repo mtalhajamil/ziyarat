@@ -7,9 +7,9 @@ const os = require('node:os');
 const path = require('node:path');
 const {parseCsv, planSync, writeDocuments} = require('../scripts/update-from-sheet.cjs');
 
-const header = '#,Code,Name,Location,Latitude,Longitude,Video Link,Description\r\n';
-const row = (code, name, url = '', latitude = '', longitude = '', video = '', description = '') =>
-  ['1', code, name, url, latitude, longitude, video, description]
+const header = '#,Code,Name,Location,Latitude,Longitude,Video Link,Description Urdu,Description English\r\n';
+const row = (code, name, url = '', latitude = '', longitude = '', video = '', urdu = '', english = '') =>
+  ['1', code, name, url, latitude, longitude, video, urdu, english]
     .map(value => `"${value.replaceAll('"', '""')}"`).join(',') + '\r\n';
 const docs = () => ({
   madinah: {id: 'madinah', theme: {color: 'keep'}, places: [
@@ -63,6 +63,22 @@ test('sync joins by code, preserves unmanaged and blank fields, and does not mut
   assert.equal(unicode.documents.madinah.places[0].urdu, data.madinah.places[0].urdu);
 });
 
+test('separate description columns import English without replacing curated translations', () => {
+  const data = docs();
+  const plan = planSync(csvs(
+    row('MED-QUBA', '', '', '', '', '', 'نئی تفصیل', 'A different translation') +
+    row('MED-TOOBA', '', '', '', '', '', 'اردو تفصیل', 'English description')
+  ), data);
+  assert.equal(plan.documents.madinah.places[0].urdu, 'نئی تفصیل');
+  assert.equal(plan.documents.madinah.places[0].english, 'Keep translation');
+  assert.ok(plan.warnings.some(warning => warning.includes('MED-QUBA') && warning.includes('curated translation')));
+  assert.equal(plan.documents.madinah.places[1].urdu, 'اردو تفصیل');
+  assert.equal(plan.documents.madinah.places[1].english, 'English description');
+  assert.ok(plan.changes.some(change => change.code === 'MED-TOOBA' && change.field === 'english'));
+  const blank = planSync(csvs(row('MED-QUBA', '', '', '', '', '', '', '')), data);
+  assert.equal(blank.documents.madinah.places[0].english, 'Keep translation');
+});
+
 test('invalid sheets fail before any data is returned', () => {
   const data = docs();
   for (const text of [
@@ -80,6 +96,7 @@ test('invalid sheets fail before any data is returned', () => {
     assert.equal(data.madinah.places[0].name, 'Old name');
   }
   assert.throws(() => planSync({...csvs(row('MED-QUBA', 'Quba')), makkah: 'bad header\n'}, data), /header/i);
+  assert.throws(() => planSync({...csvs(row('MED-QUBA', 'Quba')), makkah: header.replace('Description English', 'Description Urdu') + row('MAK-A', 'A')}, data), /header|column/i);
 });
 
 test('Tooba never silently regains the known Karachi location', () => {

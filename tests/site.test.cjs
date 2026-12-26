@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const {planSync} = require('../scripts/update-from-sheet.cjs');
 
 const script = fs.readFileSync('site.js', 'utf8');
 const configs = Object.fromEntries(['madinah', 'makkah', 'badr', 'taif', 'turkiye'].map(id =>
@@ -624,6 +625,37 @@ test('descriptions follow the global language without changing text', async () =
   }
   assert.match(template, /id="language-template"/);
   assert.match(template, /id="language-menu"/);
+});
+
+test('sheet-imported descriptions render in their selected language', async () => {
+  const header = 'Code,Name,Location,Latitude,Longitude,Video Link,Description Urdu,Description English\n';
+  const row = (code, urdu = '', english = '') =>
+    [code, '', '', '', '', '', urdu, english].map(value => `"${value.replaceAll('"', '""')}"`).join(',') + '\n';
+  const place = {...data['data/madinah.json'][0]};
+  delete place.urdu;
+  delete place.english;
+  const documents = {
+    madinah: {id: 'madinah', places: [place]},
+    makkah: {id: 'makkah', places: [{sourceCode: 'MAK-A'}]},
+    badr: {id: 'badr', places: [{sourceCode: 'BDR-A'}]}
+  };
+  const imported = planSync({
+    madinah: header + row(place.sourceCode, 'اردو تفصیل', 'English description'),
+    makkah: header + row('MAK-A'),
+    badr: header + row('BDR-A')
+  }, documents).documents.madinah.places;
+  for (const language of ['en', 'ur']) {
+    const {context} = await loadPage('place', false, '', 'madinah', language);
+    context.container = new Element();
+    context.container.dataset.destination = 'madinah';
+    context.places = imported;
+    vm.runInContext("renderPlaces(container, {content: {kind: 'place'}}, places)", context);
+    const view = context.container.children[0];
+    assert.equal(view.fields['[data-field="english"]'].textContent, 'English description');
+    assert.equal(view.fields['[data-field="urdu"]'].textContent, 'اردو تفصیل');
+    assert.equal(view.fields['[data-field="english-panel"]'].hidden, language !== 'en');
+    assert.equal(view.fields['[data-field="urdu-panel"]'].hidden, language !== 'ur');
+  }
 });
 
 test('description previews expand after three lines and omit redundant controls', async () => {
