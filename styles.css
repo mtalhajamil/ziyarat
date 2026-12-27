@@ -70,6 +70,13 @@ body {
   text-decoration: none;
 }
 
+.brand img {
+  width: 52px;
+  height: 52px;
+  margin-inline-end: 0.4rem;
+  object-fit: contain;
+}
+
 .brand span {
   color: #a67149;
 }
@@ -1139,6 +1146,17 @@ h2 {
   .site-header,
   .site-footer {
     padding: 1rem 1.25rem;
+  }
+
+  @media (max-width: 360px) {
+    .brand {
+      font-size: 1.35rem;
+    }
+
+    .brand img {
+      width: 44px;
+      height: 44px;
+    }
   }
 
   .site-footer {

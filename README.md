@@ -17,7 +17,7 @@ Open `http://localhost:8000/`, or visit `http://localhost:8000/place.html?destin
 | Path | Responsibility |
 | --- | --- |
 | `index.html`, `place.html`, `nearby/index.html` | Static page shells, navigation, asset versions and content containers. |
-| `manifest.webmanifest`, `assets/icon-192.png`, `assets/icon-512.png` | Installable web-app metadata and icons. |
+| `manifest.webmanifest`, `assets/images/ziyaraat-icon-192.png`, `assets/images/ziyaraat-icon-512.png` | Installable web-app metadata and icons. |
 | `data/destinations.json` | Ordered destination IDs for the homepage. |
 | `data/languages.json` | Supported languages, locale files, direction and default language. |
 | `data/countries.json` | Homepage country groups and coming-soon cities, including Urdu names. |
@@ -94,7 +94,7 @@ git diff --check
 
 The tests exercise the JSON renderer with a simulated DOM, validation, navigation and route files; they are not rendered browser or visual tests. When intentionally adding places, update the expected place names and map searches in `tests/site.test.cjs`. For UI changes, also check 320px and 375px mobile widths and desktop, including Urdu, image alignment, links and keyboard focus, when browser access is permitted. Report explicitly if visual checks cannot be performed.
 
-When changing `styles.css`, `site.js` or an icon asset, update that asset's `?v=` value in every HTML page that loads it. Regenerate the PNG icons from the original Kaaba SVG when changing it; change manifest icon filenames or versions to refresh installed-app icons. JSON and templates are fetched with revalidation; HTML and static assets may still be cached.
+When changing `styles.css`, `site.js` or an icon asset, update that asset's `?v=` value in every HTML page that loads it. Regenerate the PNG icons from the logo when changing it; change manifest icon filenames or versions to refresh installed-app icons. JSON and templates are fetched with revalidation; HTML and static assets may still be cached.
 
 GitHub Pages is configured to publish the repository's `main` branch from `/` at [mtalhajamil.github.io/ziyarat/](https://mtalhajamil.github.io/ziyarat/). Follow the owner's instructions and repository protections when publishing. With an authorized `gh` session, check the latest build with:
 
@@ -108,6 +108,7 @@ Urdu text uses a locally hosted Arabic subset of [Noto Naskh Arabic](https://fon
 
 ## Image sources
 
+- Logo and derived icons (`assets/images/ziyaraat-*`): supplied by the site owner; cropped, resized and converted for the website. Used with the owner's permission.
 - Makkah: [Medineli / Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kaaba_at_night.jpg), CC0.
 - Madinah: [Wurzelgnohm / Wikimedia Commons](https://commons.wikimedia.org/wiki/File:MasjidNabawi.jpg), CC0.
 - Homepage share image (`assets/images/share.jpg`): cropped and resized from the Madinah image above, CC0.
