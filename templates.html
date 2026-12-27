@@ -71,9 +71,22 @@
         </div>
         <span class="visually-hidden" data-field="trip-progress" role="status"></span>
         <p class="nearby-status" data-field="trip-status" role="status"></p>
-        <p data-i18n="nearbyResults">The five closest places are ordered by straight-line distance. Select one to view its description.</p>
+        <p data-i18n="nearbyResults">Up to 20 nearby places are ordered by straight-line distance. Select one to view its description.</p>
         <ul class="nearby-results" data-field="results"></ul>
       </section>
+    </template>
+    <template id="nearby-card-template">
+      <li>
+        <a class="nearby-card" data-field="link">
+          <img class="nearby-card-image" data-field="image" alt="" loading="lazy" hidden>
+          <img class="nearby-card-placeholder" data-field="placeholder" src="assets/images/ziyaraat-logo.webp" alt="">
+          <span class="nearby-card-content">
+            <span class="nearby-card-name" data-field="name"></span>
+            <span class="nearby-card-distance" data-field="distance"></span>
+            <span class="nearby-card-note" data-field="image-note"></span>
+          </span>
+        </a>
+      </li>
     </template>
     <template id="place-template">
       <div class="place-preview" role="region" aria-label="Place details" data-i18n-aria-label="placeDetails">

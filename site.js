@@ -539,7 +539,7 @@ function tripDirectionsUrl(origin, stops) {
   return `https://www.google.com/maps/dir/?${params}`;
 }
 
-function renderNearby(container, template, places) {
+function renderNearby(container, template, cardTemplate, places) {
   if (!Array.isArray(places)) throw new Error('Invalid place data.');
   const placesByCode = new Map();
   for (const place of places) {
@@ -567,6 +567,7 @@ function renderNearby(container, template, places) {
     }
     requireText(place.name, 'place name');
     validateMapUrl(place.mapUrl);
+    if (place.image !== undefined) validateImage(place.image);
     return {sourceCode: place.sourceCode, latitude: place.latitude, longitude: place.longitude};
   });
   if (!mappedPlaces.length) throw new Error('No places with coordinates.');
@@ -687,13 +688,25 @@ function renderNearby(container, template, places) {
     }));
     ordered.sort((a, b) => a.distance - b.distance);
     const list = document.createDocumentFragment();
-    for (const {place, distance} of ordered.slice(0, 5)) {
+    for (const {place, distance} of ordered.slice(0, 20)) {
       const details = placesByCode.get(place.sourceCode);
-      const item = document.createElement('li');
-      const link = document.createElement('a');
+      const item = document.importNode(cardTemplate.content, true);
+      const link = field(item, 'link');
       link.href = `place.html?destination=${encodeURIComponent(details.destination)}&place=${encodeURIComponent(details.slug)}`;
-      link.textContent = t('distance', {name: localizedName(details), distance: distance.toFixed(1)});
-      item.append(link);
+      const name = localizedName(details);
+      const formattedDistance = distance.toFixed(1);
+      link.setAttribute('aria-label', t('distance', {name, distance: formattedDistance}));
+      field(item, 'name').textContent = name;
+      field(item, 'distance').textContent = t('nearbyDistance', {distance: formattedDistance});
+      if (details.image && !details.image.credit) {
+        const image = field(item, 'image');
+        setImage(image, details.image);
+        image.alt = '';
+        image.hidden = false;
+        field(item, 'placeholder').hidden = true;
+      } else {
+        field(item, 'image-note').textContent = t(details.image ? 'photoOnPlacePage' : 'imageSoon');
+      }
       list.append(item);
     }
     results.replaceChildren(list);
@@ -921,7 +934,7 @@ async function start() {
     if (destinations) {
       setupCountries(destinations, templates, data, countries);
     } else if (nearby) {
-      renderNearby(nearby, getTemplate(templates, 'nearby-template'), nearbyPlaces(data));
+      renderNearby(nearby, getTemplate(templates, 'nearby-template'), getTemplate(templates, 'nearby-card-template'), nearbyPlaces(data));
     } else if (places) {
       const template = getTemplate(templates, 'place-template');
       const destination = placeDestination(places);
