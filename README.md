@@ -94,7 +94,7 @@ git diff --check
 
 The tests exercise the JSON renderer with a simulated DOM, validation, navigation and route files; they are not rendered browser or visual tests. When intentionally adding places, update the expected place names and map searches in `tests/site.test.cjs`. For UI changes, also check 320px and 375px mobile widths and desktop, including Urdu, image alignment, links and keyboard focus, when browser access is permitted. Report explicitly if visual checks cannot be performed.
 
-When changing `styles.css`, `site.js` or an icon asset, update that asset's `?v=` value in every HTML page that loads it. Regenerate the PNG icons from the logo when changing it; change manifest icon filenames or versions to refresh installed-app icons. JSON and templates are fetched with revalidation; HTML and static assets may still be cached.
+When changing `styles.css`, `site.js` or an icon asset, update that asset's `?v=` value in every HTML page that loads it. The favicon uses a contrast-enhanced crop of the logo's architectural mark on a light, outlined tile for legibility at tab sizes; keep this treatment when updating it. Regenerate the PNG icons from the logo when changing it; change manifest icon filenames or versions to refresh installed-app icons. JSON and templates are fetched with revalidation; HTML and static assets may still be cached.
 
 GitHub Pages is configured to publish the repository's `main` branch from `/` at [mtalhajamil.github.io/ziyarat/](https://mtalhajamil.github.io/ziyarat/). Follow the owner's instructions and repository protections when publishing. With an authorized `gh` session, check the latest build with:
 
