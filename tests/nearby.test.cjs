@@ -22,7 +22,7 @@ test('trip preview provides an accessible close control and a full-width map act
   const css = fs.readFileSync('styles.css', 'utf8');
   assert.match(template, /data-action="close-trip" aria-label="Close trip preview"/);
   assert.doesNotMatch(template, /data-action="cancel-trip"/);
-  assert.match(css, /\.trip-dialog-actions button\s*\{[^}]*width:\s*100%;[^}]*text-align:\s*center;/s);
+  assert.match(css, /\.trip-dialog-actions a\s*\{[^}]*width:\s*100%;[^}]*text-align:\s*center;/s);
 });
 
 class Element {
@@ -35,7 +35,7 @@ class Element {
     this.classes = new Set();
     this.classList = {toggle: (name, enabled) => enabled ? this.classes.add(name) : this.classes.delete(name)};
   }
-  append(node) { this.children.push(node); }
+  append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
   addEventListener(type, handler) { this.events[type] = handler; }
   setAttribute(name, value) { this.attributes[name] = value; }
@@ -47,7 +47,7 @@ class Element {
 }
 
 function setup(geolocation, sourcePlaces = places, options = {}) {
-  const fields = Object.fromEntries(['map', 'map-frame', 'origin-status', 'map-origin-status', 'origin-announcement', 'map-origin-announcement', 'tile-status', 'results', 'trip-status', 'map-trip-status', 'trip-progress', 'map-trip-progress', 'map-trip-spinner', 'trip-dialog', 'trip-origin', 'trip-stops', 'trip-dialog-status', 'trip-open-spinner', 'trip-open-progress']
+  const fields = Object.fromEntries(['map', 'map-frame', 'origin-status', 'map-origin-status', 'origin-announcement', 'map-origin-announcement', 'tile-status', 'results', 'trip-status', 'map-trip-status', 'trip-progress', 'map-trip-progress', 'map-trip-spinner', 'trip-dialog', 'trip-origin', 'trip-stops', 'trip-parts', 'trip-dialog-status', 'trip-open-spinner', 'trip-open-progress']
     .map(name => [`[data-field="${name}"]`, new Element()]));
   fields['[data-action="locate"]'] = new Element();
   fields['[data-action="open-map"]'] = new Element();
@@ -96,9 +96,10 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
     tileLayer: () => tiles,
     divIcon: () => ({}),
     circleMarker: layer,
-    marker(_coordinates, options) {
+    marker(coordinates, options) {
       const marker = layer();
       marker.title = options.title;
+      marker.coordinates = coordinates;
       markers.push(marker);
       return marker;
     }
@@ -127,10 +128,25 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
     }
   });
   vm.runInContext(script, context);
-  context.testLocale = JSON.parse(fs.readFileSync('locales/en.json'));
-  vm.runInContext('locale = testLocale', context);
-  context.renderNearby(container, {content: {}}, sourcePlaces);
+  context.testLanguage = options.language || 'en';
+  context.testLocale = JSON.parse(fs.readFileSync(`locales/${context.testLanguage}.json`));
+  vm.runInContext('locale = testLocale; language = testLanguage', context);
+  context.renderNearby(container, {content: {}}, sourcePlaces.map(place => ({destination: 'madinah', ...place})));
   return {context, fields, map, tiles, markers, opened, navigated, documentEvents, windowEvents, timers, animationFrames};
+}
+
+function tripChoices(fields) {
+  return fields['[data-field="trip-stops"]'].children[0].children.map(item => ({
+    checkbox: item.children[0].children[0],
+    name: item.children[0].children[1].textContent
+  }));
+}
+
+function chooseFirst(fields, count) {
+  for (const [index, choice] of tripChoices(fields).entries()) {
+    choice.checkbox.checked = index < count;
+    choice.checkbox.events.change();
+  }
 }
 
 test('supplied locations exclude Tooba and validate coordinate pairs', () => {
@@ -214,6 +230,39 @@ test('nearby place descriptions use unique location codes and stable slugs', () 
   assert.throws(() => setup(undefined, [places[0], {...places[1], sourceCode: places[0].sourceCode}]), /duplicate location code/);
 });
 
+test('all available destinations appear on the map with their own routes and trip stops', () => {
+  const destinations = JSON.parse(fs.readFileSync('data/destinations.json'))
+    .map(id => JSON.parse(fs.readFileSync(`data/${id}.json`)));
+  const combined = setup().context.nearbyPlaces(destinations);
+  const {fields, map, markers, opened, navigated} = setup(undefined, combined);
+  const mapped = combined.filter(place => place.latitude !== undefined);
+  assert.equal(markers.length, 50);
+  assert.equal(mapped[0].destination, 'madinah');
+  assert.equal(mapped.filter(place => place.destination === 'makkah').length, 17);
+  assert.equal(mapped.filter(place => place.destination === 'badr').length, 6);
+  assert.ok(!mapped.some(place => place.sourceCode === 'MED-TOOBA'));
+  for (const [index, place] of mapped.entries()) {
+    assert.deepEqual(Array.from(markers[index].coordinates), [place.latitude, place.longitude]);
+    markers[index].events.click();
+    assert.equal(opened[index][0], place.mapUrl);
+  }
+  for (const code of ['MAK-HIRA', 'BDR-ANAS-BIN-MALIK']) {
+    const place = mapped.find(item => item.sourceCode === code);
+    map.events.click({latlng: {lat: place.latitude, lng: place.longitude}});
+    const first = fields['[data-field="results"]'].children[0].children[0].children[0];
+    assert.equal(first.href, `place.html?destination=${place.destination}&place=${place.slug}`);
+    fields['[data-action="map-trip"]'].events.click();
+    const stops = tripChoices(fields);
+    assert.equal(stops[0].name, place.name);
+    chooseFirst(fields, 4);
+    fields['[data-action="open-trip"]'].events.click();
+    const route = new URL(navigated.at(-1));
+    assert.equal(route.searchParams.get('origin'), `${place.latitude},${place.longitude}`);
+    fields['[data-action="close-trip"]'].events.click();
+  }
+  assert.throws(() => setup(undefined, [{...places[0], destination: '../makkah'}]), /Invalid place destination/);
+});
+
 test('current location is requested on entry and populates nearby results', () => {
   let success;
   let failure;
@@ -238,17 +287,102 @@ test('current location is requested on entry and populates nearby results', () =
   assert.match(setup().fields['[data-field="origin-status"]'].textContent, /unavailable.*map/i);
 });
 
-test('trip chooses the nearest five and greedily orders visits', () => {
+test('trip greedily orders selected visits', () => {
   const {context} = setup();
   const origin = {latitude: 0, longitude: 0};
   const candidates = [1, 2, -1.2, 3, -1.3, 5].map(longitude => ({latitude: 0, longitude}));
   const stops = context.nearestTripPlaces(origin, candidates);
-  assert.deepEqual(Array.from(stops, stop => stop.longitude), [1, 2, 3, -1.2, -1.3]);
-  const url = new URL(context.tripDirectionsUrl(origin, stops));
+  assert.deepEqual(Array.from(stops, stop => stop.longitude), [1, 2, 3, 5, -1.2, -1.3]);
+  const url = new URL(context.tripDirectionsUrl(origin, stops.slice(0, 4)));
   assert.equal(url.searchParams.get('origin'), '0,0');
-  assert.equal(url.searchParams.get('waypoints'), '0,1|0,2|0,3|0,-1.2');
-  assert.equal(url.searchParams.get('destination'), '0,-1.3');
+  assert.equal(url.searchParams.get('waypoints'), '0,1|0,2|0,3');
+  assert.equal(url.searchParams.get('destination'), '0,5');
   assert.match(url.href, /%7C/);
+});
+
+test('nine selectable places generate complete mobile-sized route parts', () => {
+  const {context, fields, map, navigated} = setup();
+  const origin = {latitude: 24.5, longitude: 39.7};
+  map.events.click({latlng: {lat: origin.latitude, lng: origin.longitude}});
+  fields['[data-action="map-trip"]'].events.click();
+  const choices = tripChoices(fields);
+  assert.equal(choices.length, 9);
+  assert.ok(choices.every(choice => choice.checkbox.checked && choice.checkbox.type === 'checkbox'));
+  assert.equal(fields['[data-action="open-trip"]'].hidden, true);
+  assert.match(fields['[data-field="trip-dialog-status"]'].textContent, /three waypoints.*open each route part/i);
+  const parts = fields['[data-field="trip-parts"]'].children;
+  assert.equal(parts.length, 3);
+  const nearest = places.filter(place => place.latitude !== undefined)
+    .sort((a, b) => context.straightLineKm(origin, a) - context.straightLineKm(origin, b)).slice(0, 9);
+  const ordered = Array.from(context.nearestTripPlaces(origin, nearest));
+  let previous = `${origin.latitude},${origin.longitude}`;
+  const actual = [];
+  for (const [index, link] of parts.entries()) {
+    const url = new URL(link.href);
+    assert.equal(url.origin, 'https://www.google.com');
+    assert.equal(url.pathname, '/maps/dir/');
+    assert.equal(url.searchParams.get('api'), '1');
+    assert.equal(url.searchParams.get('origin'), previous);
+    const waypoints = url.searchParams.get('waypoints')?.split('|') || [];
+    assert.ok(waypoints.length <= 3);
+    previous = url.searchParams.get('destination');
+    actual.push(...waypoints, previous);
+    assert.equal(link.target, '_blank');
+    assert.equal(link.rel, 'noopener noreferrer');
+    assert.match(link.textContent, new RegExp(`part ${index + 1} of 3`));
+  }
+  assert.deepEqual(actual, ordered.map(place => `${place.latitude},${place.longitude}`));
+  chooseFirst(fields, 0);
+  assert.equal(fields['[data-field="trip-parts"]'].children.length, 0);
+  assert.equal(fields['[data-action="open-trip"]'].disabled, true);
+  assert.match(fields['[data-field="trip-dialog-status"]'].textContent, /select at least one/i);
+  fields['[data-action="open-trip"]'].events.click();
+  assert.equal(navigated.length, 0);
+  choices[8].checkbox.checked = true;
+  choices[8].checkbox.events.change();
+  assert.equal(fields['[data-action="open-trip"]'].hidden, false);
+  assert.equal(fields['[data-action="open-trip"]'].disabled, false);
+  fields['[data-action="open-trip"]'].events.click();
+  const oneStop = new URL(navigated[0]);
+  assert.equal(oneStop.searchParams.get('destination'), `${nearest[8].latitude},${nearest[8].longitude}`);
+  assert.equal(oneStop.searchParams.has('waypoints'), false);
+});
+
+test('route parts include only the selected places', () => {
+  const {context, fields, map} = setup();
+  const origin = {latitude: 24.5, longitude: 39.7};
+  map.events.click({latlng: {lat: origin.latitude, lng: origin.longitude}});
+  fields['[data-action="map-trip"]'].events.click();
+  const nearest = places.filter(place => place.latitude !== undefined)
+    .sort((a, b) => context.straightLineKm(origin, a) - context.straightLineKm(origin, b)).slice(0, 9);
+  const choices = tripChoices(fields);
+  for (const indexes of [[0, 2, 4, 6, 8], [0, 1, 2, 3, 5, 6, 7, 8]]) {
+    choices.forEach((choice, index) => {
+      choice.checkbox.checked = indexes.includes(index);
+      choice.checkbox.events.change();
+    });
+    const actual = fields['[data-field="trip-parts"]'].children.flatMap(link => {
+      const params = new URL(link.href).searchParams;
+      return [...(params.get('waypoints')?.split('|') || []), params.get('destination')];
+    });
+    const expected = context.nearestTripPlaces(origin, indexes.map(index => nearest[index]));
+    assert.deepEqual(actual, Array.from(expected, place => `${place.latitude},${place.longitude}`));
+  }
+});
+
+test('trip selection and route-part guidance are localized in Urdu', () => {
+  const {context, fields, map} = setup(undefined, places, {language: 'ur'});
+  const ur = JSON.parse(fs.readFileSync('locales/ur.json'));
+  map.events.click({latlng: {lat: 24.5, lng: 39.7}});
+  fields['[data-action="map-trip"]'].events.click();
+  assert.equal(fields['[data-field="trip-dialog-status"]'].textContent, ur.tripPartsExplanation);
+  assert.match(fields['[data-field="trip-parts"]'].children[0].textContent, /گوگل میپس/);
+  const origin = {latitude: 24.5, longitude: 39.7};
+  const nearest = places.filter(place => place.latitude !== undefined)
+    .sort((a, b) => context.straightLineKm(origin, a) - context.straightLineKm(origin, b))[0];
+  assert.equal(tripChoices(fields)[0].name, nearest.urduName);
+  chooseFirst(fields, 0);
+  assert.equal(fields['[data-field="trip-dialog-status"]'].textContent, ur.tripSelectPlaces);
 });
 
 test('trip previews ordered places before opening the route or cancelling', () => {
@@ -272,11 +406,12 @@ test('trip previews ordered places before opening the route or cancelling', () =
   const dialog = fields['[data-field="trip-dialog"]'];
   assert.equal(dialog.open, true);
   assert.match(fields['[data-field="trip-origin"]'].textContent, /current location/);
-  const names = fields['[data-field="trip-stops"]'].children[0].children.map(item => item.textContent);
-  const expected = new Map(places.map(place => [place.sourceCode, place.name]));
+  const names = tripChoices(fields).map(choice => choice.name);
   const candidates = places.filter(place => place.latitude !== undefined);
-  const ordered = setup().context.nearestTripPlaces({latitude: 24.5, longitude: 39.7}, candidates);
-  assert.deepEqual(names, Array.from(ordered, place => expected.get(place.sourceCode)));
+  const origin = {latitude: 24.5, longitude: 39.7};
+  const context = setup().context;
+  const nearest = candidates.sort((a, b) => context.straightLineKm(origin, a) - context.straightLineKm(origin, b)).slice(0, 9);
+  assert.deepEqual(names, nearest.map(place => place.name));
   fields['[data-action="close-trip"]'].events.click();
   assert.equal(dialog.open, false);
   assert.equal(button.focused, true);
@@ -284,12 +419,13 @@ test('trip previews ordered places before opening the route or cancelling', () =
   button.events.click();
   success({coords: {latitude: 24.5, longitude: 39.7}});
   assert.equal(dialog.open, true);
+  chooseFirst(fields, 4);
   fields['[data-action="open-trip"]'].events.click();
   assert.equal(navigated.length, 1);
   const route = new URL(navigated[0]);
   assert.equal(route.searchParams.get('origin'), '24.5,39.7');
-  assert.equal(route.searchParams.get('waypoints').split('|').length, 4);
-  assert.equal(route.searchParams.get('destination'), '24.46761,39.62174');
+  assert.equal(route.searchParams.get('waypoints').split('|').length, 3);
+  assert.equal(route.searchParams.get('destination'), context.nearestTripPlaces(origin, nearest.slice(0, 4))[3].latitude + ',' + context.nearestTripPlaces(origin, nearest.slice(0, 4))[3].longitude);
   windowEvents.pagehide();
   windowEvents.pageshow();
   assert.equal(button.disabled, false);
@@ -322,9 +458,11 @@ test('trip prioritizes a manual map selection and the location control switches 
   fields['[data-action="map-trip"]'].events.click();
   assert.equal(requests.length, 1);
   assert.match(fields['[data-field="trip-origin"]'].textContent, /selected map location/);
-  const ordered = context.nearestTripPlaces({latitude: 24.4, longitude: 39.6}, places.filter(place => place.latitude !== undefined));
-  assert.deepEqual(fields['[data-field="trip-stops"]'].children[0].children.map(item => item.textContent),
-    Array.from(ordered, place => place.name));
+  const origin = {latitude: 24.4, longitude: 39.6};
+  const nearest = places.filter(place => place.latitude !== undefined)
+    .sort((a, b) => context.straightLineKm(origin, a) - context.straightLineKm(origin, b)).slice(0, 9);
+  assert.deepEqual(tripChoices(fields).map(choice => choice.name), nearest.map(place => place.name));
+  chooseFirst(fields, 4);
   fields['[data-action="open-trip"]'].events.click();
   assert.equal(new URL(navigated[0]).searchParams.get('origin'), '24.4,39.6');
   fields['[data-field="trip-dialog"]'].close();
@@ -334,6 +472,7 @@ test('trip prioritizes a manual map selection and the location control switches 
   assert.equal(requests.length, 3);
   requests[2].ok({coords: {latitude: 24.5, longitude: 39.7}});
   assert.match(fields['[data-field="trip-origin"]'].textContent, /current location/);
+  chooseFirst(fields, 4);
   fields['[data-action="open-trip"]'].events.click();
   assert.equal(new URL(navigated[1]).searchParams.get('origin'), '24.5,39.7');
   const unavailable = setup();
@@ -351,6 +490,7 @@ test('manual selection made during a trip location request wins even if that req
     if (outcome === 'ok') requests[1].ok({coords: {latitude: 24.5, longitude: 39.7}});
     else requests[1].fail({code: 1});
     assert.match(fields['[data-field="trip-origin"]'].textContent, /selected map location/);
+    chooseFirst(fields, 4);
     fields['[data-action="open-trip"]'].events.click();
     assert.equal(new URL(navigated[0]).searchParams.get('origin'), '24.4,39.6');
   }
@@ -368,6 +508,7 @@ test('trip loading resets on app switch or delayed handoff, without cancelling l
   assert.equal(button.disabled, true);
   success({coords: {latitude: 24.5, longitude: 39.7}});
   assert.equal(fields['[data-field="trip-dialog"]'].open, true);
+  chooseFirst(fields, 4);
   fields['[data-action="open-trip"]'].events.click();
   assert.equal(fields['[data-field="trip-open-spinner"]'].hidden, false);
   documentEvents.visibilitychange();
@@ -376,6 +517,7 @@ test('trip loading resets on app switch or delayed handoff, without cancelling l
   assert.equal(fields['[data-field="map-trip-spinner"]'].hidden, true);
   button.events.click();
   success({coords: {latitude: 24.5, longitude: 39.7}});
+  chooseFirst(fields, 4);
   fields['[data-action="open-trip"]'].events.click();
   timers.at(-1)();
   assert.equal(fields['[data-action="open-trip"]'].disabled, false);
@@ -393,6 +535,7 @@ test('map trip confirmation returns focus to the map and reports navigation erro
   button.events.click({currentTarget: button});
   assert.equal(frame.open, true);
   assert.equal(dialog.open, true);
+  chooseFirst(fields, 4);
   context.window.location.assign = () => { throw new Error('navigation failed'); };
   fields['[data-action="open-trip"]'].events.click();
   assert.match(fields['[data-field="trip-dialog-status"]'].textContent, /could not be opened/i);
@@ -418,7 +561,7 @@ test('trip confirmation returns focus to the map opener if the map was closed du
 function setupWithInvalidMapUrl() {
   const {context} = setup();
   const container = new Element();
-  context.renderNearby(container, {content: {}}, [{...places[0], mapUrl: 'https://example.com/'}]);
+  context.renderNearby(container, {content: {}}, [{...places[0], destination: 'madinah', mapUrl: 'https://example.com/'}]);
 }
 
 test('overlapping place labels are hidden and reappear after moving apart', () => {
@@ -501,9 +644,11 @@ test('a pending resize cannot restore an older view over a newly selected origin
   fields['[data-action="map-trip"]'].events.click();
   assert.equal(requests.length, 1);
   assert.match(fields['[data-field="trip-origin"]'].textContent, /selected map location/);
-  const expected = context.nearestTripPlaces({latitude: 24.4, longitude: 39.6}, places.filter(place => place.latitude !== undefined));
-  assert.deepEqual(fields['[data-field="trip-stops"]'].children[0].children.map(item => item.textContent),
-    Array.from(expected, place => place.name));
+  const origin = {latitude: 24.4, longitude: 39.6};
+  const expected = places.filter(place => place.latitude !== undefined)
+    .sort((a, b) => context.straightLineKm(origin, a) - context.straightLineKm(origin, b)).slice(0, 9);
+  assert.deepEqual(tripChoices(fields).map(choice => choice.name), expected.map(place => place.name));
+  chooseFirst(fields, 4);
   fields['[data-action="open-trip"]'].events.click();
   assert.equal(new URL(navigated[0]).searchParams.get('origin'), '24.4,39.6');
 });

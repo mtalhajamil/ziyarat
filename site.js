@@ -270,6 +270,16 @@ async function loadDestinations() {
   }));
 }
 
+function nearbyPlaces(destinations) {
+  const available = destinations.filter(destination => destination.page);
+  const madinah = available.find(destination => destination.id === 'madinah');
+  if (!madinah) throw new Error('Missing Madinah data.');
+  return [madinah, ...available.filter(destination => destination !== madinah)].flatMap(destination => {
+    if (!Array.isArray(destination.places)) throw new Error(`Invalid ${destination.id} places.`);
+    return destination.places.map(place => ({...place, destination: destination.id}));
+  });
+}
+
 function setupCountries(container, templates, destinations, countries) {
   const menu = document.getElementById('country-filter');
   const options = document.getElementById('country-options');
@@ -507,9 +517,7 @@ function straightLineKm(origin, destination) {
 }
 
 function nearestTripPlaces(origin, places) {
-  const remaining = [...places]
-    .sort((a, b) => straightLineKm(origin, a) - straightLineKm(origin, b))
-    .slice(0, 5);
+  const remaining = [...places];
   const ordered = [];
   let current = origin;
   while (remaining.length) {
@@ -551,6 +559,9 @@ function renderNearby(container, template, places) {
     return hasLatitude;
   }).map(place => {
     if (!placesByCode.has(place.sourceCode)) throw new Error('Missing location code.');
+    if (typeof place.destination !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(place.destination)) {
+      throw new Error('Invalid place destination.');
+    }
     if (typeof place.slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(place.slug)) {
       throw new Error('Invalid place slug.');
     }
@@ -582,6 +593,7 @@ function renderNearby(container, template, places) {
   const tripDialog = field(container, 'trip-dialog');
   const tripOrigin = field(container, 'trip-origin');
   const tripStops = field(container, 'trip-stops');
+  const tripParts = field(container, 'trip-parts');
   const tripDialogStatus = field(container, 'trip-dialog-status');
   const tripOpenProgress = field(container, 'trip-open-progress');
   const tripOpenSpinner = field(container, 'trip-open-spinner');
@@ -680,7 +692,7 @@ function renderNearby(container, template, places) {
       const details = placesByCode.get(place.sourceCode);
       const item = document.createElement('li');
       const link = document.createElement('a');
-      link.href = `place.html?destination=madinah&place=${encodeURIComponent(details.slug)}`;
+      link.href = `place.html?destination=${encodeURIComponent(details.destination)}&place=${encodeURIComponent(details.slug)}`;
       link.textContent = t('distance', {name: localizedName(details), distance: distance.toFixed(1)});
       item.append(link);
       list.append(item);
@@ -769,7 +781,7 @@ function renderNearby(container, template, places) {
     tripButton.removeAttribute('aria-busy');
     tripSpinner.hidden = true;
     for (const progress of tripProgresses) progress.textContent = '';
-    openTrip.disabled = false;
+    openTrip.disabled = !pendingTripUrl;
     openTrip.removeAttribute('aria-busy');
     tripOpenSpinner.hidden = true;
     tripOpenProgress.textContent = '';
@@ -791,18 +803,55 @@ function renderNearby(container, template, places) {
     if (handoffPending && document.visibilityState === 'hidden') resetTripOnLeave();
   });
   function showTrip(start, selected) {
-    const stops = nearestTripPlaces(start, mappedPlaces);
+    const candidates = [...mappedPlaces]
+      .sort((a, b) => straightLineKm(start, a) - straightLineKm(start, b))
+      .slice(0, 9);
     const list = document.createDocumentFragment();
-    for (const stop of stops) {
+    const choices = [];
+    for (const stop of candidates) {
       const item = document.createElement('li');
-      item.textContent = localizedName(placesByCode.get(stop.sourceCode));
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = true;
+      const name = document.createElement('span');
+      name.textContent = localizedName(placesByCode.get(stop.sourceCode));
+      label.append(checkbox, name);
+      item.append(label);
+      choices.push({stop, checkbox});
+      checkbox.addEventListener('change', updateTrip);
       list.append(item);
     }
     tripStops.replaceChildren(list);
     resetTrip();
-    pendingTripUrl = tripDirectionsUrl(start, stops);
+    function updateTrip() {
+      const stops = nearestTripPlaces(start, choices.filter(choice => choice.checkbox.checked).map(choice => choice.stop));
+      pendingTripUrl = null;
+      tripParts.replaceChildren();
+      openTrip.hidden = stops.length > 4;
+      openTrip.disabled = !stops.length;
+      tripDialogStatus.textContent = !stops.length ? t('tripSelectPlaces') :
+        stops.length > 4 ? t('tripPartsExplanation') : '';
+      if (!stops.length) return;
+      if (stops.length <= 4) {
+        pendingTripUrl = tripDirectionsUrl(start, stops);
+        return;
+      }
+      const total = Math.ceil(stops.length / 4);
+      let partOrigin = start;
+      for (let index = 0; index < total; index++) {
+        const part = stops.slice(index * 4, index * 4 + 4);
+        const link = document.createElement('a');
+        link.href = tripDirectionsUrl(partOrigin, part);
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = t('tripOpenPart', {part: index + 1, total});
+        tripParts.append(link);
+        partOrigin = part[part.length - 1];
+      }
+    }
+    updateTrip();
     tripOrigin.textContent = t(selected ? 'tripSelectedOrigin' : 'tripCurrentOrigin');
-    tripDialogStatus.textContent = '';
     tripDialog.showModal();
   }
   function planTrip() {
@@ -860,7 +909,6 @@ function renderNearby(container, template, places) {
       window.setTimeout(() => {
         if (request === tripRequest) {
           resetTrip();
-          tripDialogStatus.textContent = '';
         }
       }, 1500);
     } catch {
@@ -887,15 +935,14 @@ async function start() {
       placeDestination(places);
     }
     const [data, countries] = await Promise.all([
-      destinations ? loadDestinations() :
-        loadResource(`data/${nearby ? 'madinah' : placeDestination(places)}.json`, 'json'),
+      destinations || nearby ? loadDestinations() :
+        loadResource(`data/${placeDestination(places)}.json`, 'json'),
       destinations ? loadResource('data/countries.json', 'json') : null
     ]);
     if (destinations) {
       setupCountries(destinations, templates, data, countries);
     } else if (nearby) {
-      if (data.id !== 'madinah') throw new Error('Invalid Madinah data.');
-      renderNearby(nearby, getTemplate(templates, 'nearby-template'), data.places);
+      renderNearby(nearby, getTemplate(templates, 'nearby-template'), nearbyPlaces(data));
     } else if (places) {
       const template = getTemplate(templates, 'place-template');
       const destination = placeDestination(places);

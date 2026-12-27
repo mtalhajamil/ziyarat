@@ -322,7 +322,8 @@ test('city heading and menus inherit text direction for mirrored RTL layout', ()
   assert.doesNotMatch(css, /\.city-list-heading\s*\{[^}]*direction:\s*ltr/s);
   assert.match(css, /\.language-options,\s*\.filter-options\s*\{[^}]*inset-inline-end:\s*0/s);
   assert.match(css, /\[dir="rtl"\] \.nearby-map \.leaflet-left\s*\{[^}]*right:/s);
-  assert.match(css, /\.trip-dialog ol\s*\{[^}]*padding-inline-start:/s);
+  assert.match(css, /\.trip-stops label\s*\{[^}]*display:\s*flex;/s);
+  assert.doesNotMatch(css, /\.trip-stops label\s*\{[^}]*direction:\s*ltr/s);
 });
 
 test('Urdu interpolated values are isolated for bidirectional text', async () => {

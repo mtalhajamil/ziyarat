@@ -25,7 +25,7 @@
       <section class="nearby-page" aria-labelledby="nearby-title">
         <h1 id="nearby-title" class="visually-hidden" data-i18n="nearby">Places near me</h1>
         <div id="nearby-instructions" class="visually-hidden">
-          <p data-i18n="nearbyIntro">Explore user-supplied locations in Madinah. Pin locations have not been independently verified.</p>
+          <p data-i18n="nearbyIntro">Explore user-supplied locations in Madinah, Makkah and Badr. Pin locations have not been independently verified.</p>
           <p data-i18n="nearbyInstructions">Your current location is requested when the page opens. Tap the map to choose another origin. To choose with a keyboard, focus the map, use the arrow keys to move it, then press Enter to select the centre. Distances are straight-line, not travel distances.</p>
           <p data-i18n="nearbyZoom">Zoom in to reveal more place labels when pins are close together.</p>
         </div>
@@ -35,7 +35,7 @@
         <p class="nearby-status" data-field="origin-status" role="status" data-i18n="chooseLocation">Choose a location to see nearby distances.</p>
         <span class="visually-hidden" data-field="origin-announcement" role="status"></span>
         <dialog class="nearby-map-frame" data-field="map-frame" aria-label="Map of nearby places" aria-describedby="nearby-instructions" data-i18n-aria-label="nearbyMap">
-          <div class="nearby-map" data-field="map" aria-label="Map of Madinah places" aria-describedby="nearby-instructions" data-i18n-aria-label="madinahMap"></div>
+          <div class="nearby-map" data-field="map" aria-label="Map of nearby places" aria-describedby="nearby-instructions" data-i18n-aria-label="madinahMap"></div>
           <div class="nearby-map-controls">
             <button type="button" data-action="close-map" aria-label="Close map view" title="Close map view" autofocus data-i18n-aria-label="closeMap" data-i18n-title="closeMap"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
             <button type="button" data-action="locate" aria-label="Use my current location" title="Use my current location" data-i18n-aria-label="useLocation" data-i18n-title="useLocation">
@@ -58,12 +58,13 @@
             <h2 id="trip-title" data-i18n="tripTitle">Your nearest places trip</h2>
             <button type="button" class="trip-close" data-action="close-trip" aria-label="Close trip preview" title="Close trip preview" autofocus data-i18n-aria-label="closeTrip" data-i18n-title="closeTrip">&times;</button>
           </div>
-          <p id="trip-description"><span data-field="trip-origin"></span> <span data-i18n="tripDescription">We select the five closest places and visit the nearest remaining stop each time. This uses straight-line distances, not road optimization. Google Maps may omit stops on some devices.</span></p>
-          <ol data-field="trip-stops"></ol>
+          <p id="trip-description"><span data-field="trip-origin"></span> <span data-i18n="tripDescription">Choose from the nine closest places. Selected stops are ordered by straight-line distance, not road optimization. Google Maps may omit waypoints on some devices.</span></p>
+          <ul class="trip-stops" data-field="trip-stops" aria-label="Select places to visit" data-i18n-aria-label="tripChoosePlaces"></ul>
           <p class="trip-dialog-status" data-field="trip-dialog-status" role="status"></p>
           <span class="visually-hidden" data-field="trip-open-progress" role="status"></span>
           <div class="trip-dialog-actions">
             <button type="button" class="trip-open" data-action="open-trip"><span data-i18n="openGoogleMaps">Open Google Maps</span> <span class="trip-spinner" data-field="trip-open-spinner" aria-hidden="true" hidden></span></button>
+            <div class="trip-parts" data-field="trip-parts"></div>
           </div>
         </dialog>
         <div class="nearby-heading">
