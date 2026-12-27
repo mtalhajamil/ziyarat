@@ -44,9 +44,9 @@ class Element {
 function fragment(kind) {
   const node = new Element();
   const fields = kind === 'destination'
-    ? ['name', 'image', 'status', 'country', 'description']
+    ? ['name', 'image', 'image-placeholder', 'placeholder-label', 'status', 'country', 'description']
     : ['name', 'image', 'map', 'map-unavailable', 'english', 'urdu', 'image-credit', 'image-source', 'image-license',
-      'image-placeholder', 'descriptions', 'description-empty',
+      'image-placeholder', 'placeholder-label', 'descriptions', 'description-empty',
       'english-panel', 'urdu-panel',
       'english-more', 'urdu-more', 'video'];
   for (const name of fields) node.fields[`[data-field="${name}"]`] = new Element();
@@ -154,7 +154,7 @@ async function loadPage(mode, fail = false, slug = '', destination = 'madinah', 
   };
   const context = vm.createContext({
     document, DOMParser, URL, window,
-    console: {error() {}},
+    console: {error() {}, warn() {}},
     fetch: async (path, options) => {
       requests.push({path, cache: options.cache});
       return {
@@ -258,6 +258,41 @@ test('city photographs reject missing localized alt text and unsafe attribution'
   context.testTemplates = {};
   context.testEntries = [{country: {name: 'Turkey'}, city: {name: 'Bursa', image: context.testImage}}];
   assert.throws(() => vm.runInContext('renderDestinations(testContainer, testTemplates, testEntries)', context), /must not require attribution/);
+});
+
+test('destination cards show the shared placeholder for absent and failed photos', async () => {
+  const {context, content} = await loadPage('home');
+  const card = content.children[0].children[0];
+  const image = card.fields['[data-field="image"]'];
+  const placeholder = card.fields['[data-field="image-placeholder"]'];
+  assert.equal(image.hidden, false);
+  assert.equal(placeholder.hidden, true);
+  image.events.error();
+  assert.equal(image.hidden, true);
+  assert.equal(placeholder.hidden, false);
+  assert.equal(card.fields['[data-field="placeholder-label"]'].textContent, 'Image unavailable');
+
+  context.testContainer = new Element();
+  context.testTemplates = {getElementById: () => ({tagName: 'TEMPLATE', content: {kind: 'destination'}})};
+  context.testEntries = [{country: {name: 'Turkey'}, city: {name: 'Bursa'}}];
+  vm.runInContext('renderDestinations(testContainer, testTemplates, testEntries)', context);
+  const missing = context.testContainer.children[0].children[0];
+  assert.equal(missing.fields['[data-field="image"]'].hidden, true);
+  assert.equal(missing.fields['[data-field="image-placeholder"]'].hidden, false);
+});
+
+test('failed place photos show a localized placeholder and hide photo credit', async () => {
+  const place = data['data/madinah.json'].find(item => item.image?.credit);
+  const {content} = await loadPage('place', false, place.slug, 'madinah', 'ur');
+  const view = content.children[0];
+  const image = view.fields['[data-field="image"]'];
+  assert.equal(image.src, place.image.src);
+  assert.equal(view.fields['[data-field="image-credit"]'].hidden, false);
+  image.events.error();
+  assert.equal(image.hidden, true);
+  assert.equal(view.fields['[data-field="image-placeholder"]'].hidden, false);
+  assert.equal(view.fields['[data-field="image-credit"]'].hidden, true);
+  assert.equal(view.fields['[data-field="placeholder-label"]'].textContent, 'تصویر دستیاب نہیں');
 });
 
 test('country selection shows requested cities as coming soon without links', async () => {
@@ -586,8 +621,11 @@ test('Makkah and Badr load their own data, placeholders and local navigation', a
         assert.equal(place.image.src, `assets/images/${place.sourceCode}.jpg`);
         assert.ok(fs.existsSync(place.image.src));
         assert.equal(view.fields['[data-field="image"]'].src, place.image.src);
-        assert.equal(view.fields['[data-field="image-source"]'].textContent, place.image.credit.description);
-        assert.equal(view.fields['[data-field="image-license"]'].href, place.image.credit.licenseUrl);
+        assert.equal(view.fields['[data-field="image-credit"]'].hidden, !place.image.credit);
+        if (place.image.credit) {
+          assert.equal(view.fields['[data-field="image-source"]'].textContent, place.image.credit.description);
+          assert.equal(view.fields['[data-field="image-license"]'].href, place.image.credit.licenseUrl);
+        }
       }
       assert.equal(view.fields['[data-field="description-empty"]'].hidden, Boolean(place.english || place.urdu));
       view.fields['[data-action="next"]'].events.click();
@@ -883,7 +921,7 @@ test('renders an English-only description with an Urdu placeholder', async () =>
 test('missing content messages remain visible without displaying empty fields', () => {
   const template = fs.readFileSync('templates.html', 'utf8');
   const css = fs.readFileSync('styles.css', 'utf8');
-  assert.match(template, /data-field="image-placeholder" hidden data-i18n="imageSoon">Image coming soon/);
+  assert.match(template, /data-field="placeholder-label" data-i18n="imageSoon">Image coming soon/);
   assert.match(template, /data-field="description-empty" hidden data-i18n="descriptionSoon">Description coming soon/);
   assert.match(css, /\.place-image\[hidden\],[\s\S]*?\.description-grid\[hidden\]\s*\{\s*display:\s*none/);
 });

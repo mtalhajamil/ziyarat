@@ -166,6 +166,12 @@
     {
       "slug": "hira",
       "sourceCode": "MAK-HIRA",
+      "image": {
+        "src": "assets/images/MAK-HIRA.jpg",
+        "width": 1000,
+        "height": 1148,
+        "alt": "Entrance to the Cave of Hira in Makkah"
+      },
       "name": "Gar e Hira (Cave of Hira)",
       "urduName": "غار حرا",
       "mapUrl": "https://maps.app.goo.gl/5vAWuUhPKuds3tQy5",

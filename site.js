@@ -157,6 +157,23 @@ function setImage(element, image) {
   element.height = image.height;
 }
 
+function showImage(element, placeholder, image, onError) {
+  if (!image) {
+    element.hidden = true;
+    placeholder.hidden = false;
+    return;
+  }
+  element.addEventListener('error', () => {
+    console.warn('Unable to load image:', image.src);
+    element.hidden = true;
+    placeholder.hidden = false;
+    onError();
+  }, {once: true});
+  setImage(element, image);
+  element.hidden = false;
+  placeholder.hidden = true;
+}
+
 function field(fragment, name) {
   const element = fragment.querySelector(`[data-field="${name}"]`);
   if (!element) throw new Error(`Missing template field: ${name}.`);
@@ -187,9 +204,11 @@ function renderDestinations(container, templates, entries) {
   for (const {country, destination, city} of entries) {
     const item = city || destination;
     requireText(item.name, 'destination name');
-    validateImage(item.image);
-    if (item.image.credit !== undefined) throw new Error('City card images must not require attribution.');
-    if (city) requireText(city.image.altKey, 'city image alt locale key');
+    if (item.image !== undefined) {
+      validateImage(item.image);
+      if (item.image.credit !== undefined) throw new Error('City card images must not require attribution.');
+      if (city) requireText(city.image.altKey, 'city image alt locale key');
+    }
     if (item.page !== undefined &&
         (city || typeof item.page !== 'string' ||
           item.page !== `place.html?destination=${item.id}` ||
@@ -205,7 +224,9 @@ function renderDestinations(container, templates, entries) {
     field(card, 'country').textContent = localizedName(country);
     const name = field(card, 'name');
     name.textContent = localizedName(item);
-    setImage(field(card, 'image'), item.image);
+    showImage(field(card, 'image'), field(card, 'image-placeholder'), item.image, () => {
+      field(card, 'placeholder-label').textContent = t('imageUnavailable');
+    });
     const status = field(card, 'status');
     if (item.page) {
       const link = document.createElement('a');
@@ -413,12 +434,10 @@ function renderPlaces(container, template, places, slug = container.dataset.plac
   const currentBreadcrumb = document.querySelector('.breadcrumbs [aria-current="page"]');
   if (currentBreadcrumb) currentBreadcrumb.textContent = localizedName(place);
   name.textContent = localizedName(place);
-  if (place.image) {
-    setImage(image, place.image);
-  } else {
-    image.hidden = true;
-    imagePlaceholder.hidden = false;
-  }
+  showImage(image, imagePlaceholder, place.image, () => {
+    field(content, 'placeholder-label').textContent = t('imageUnavailable');
+    field(content, 'image-credit').hidden = true;
+  });
   setImageCredit(content, place.image);
   if (place.mapUrl) {
     map.href = place.mapUrl;
@@ -698,12 +717,13 @@ function renderNearby(container, template, cardTemplate, places) {
       link.setAttribute('aria-label', t('distance', {name, distance: formattedDistance}));
       field(item, 'name').textContent = name;
       field(item, 'distance').textContent = t('nearbyDistance', {distance: formattedDistance});
-      if (details.image && !details.image.credit) {
-        const image = field(item, 'image');
-        setImage(image, details.image);
+      const image = field(item, 'image');
+      const cardImage = details.image && !details.image.credit ? details.image : undefined;
+      showImage(image, field(item, 'placeholder'), cardImage, () => {
+        field(item, 'image-note').textContent = t('imageUnavailable');
+      });
+      if (cardImage) {
         image.alt = '';
-        image.hidden = false;
-        field(item, 'placeholder').hidden = true;
       } else {
         field(item, 'image-note').textContent = t(details.image ? 'photoOnPlacePage' : 'imageSoon');
       }
