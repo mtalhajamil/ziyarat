@@ -12,7 +12,11 @@
     </template>
     <template id="destination-template">
       <article class="destination-card">
-        <img class="card-image" data-field="image" alt="">
+        <img class="card-image" data-field="image" alt="" hidden>
+        <div class="card-image image-placeholder" data-field="image-placeholder" hidden>
+          <img class="image-placeholder-mark" src="assets/images/ziyaraat-logo.webp" alt="">
+          <span class="image-placeholder-label" data-field="placeholder-label" data-i18n="imageSoon">Image coming soon</span>
+        </div>
         <div class="card-content">
           <p class="card-country" data-field="country"></p>
           <h2 data-field="name"></h2>
@@ -79,7 +83,7 @@
       <li>
         <a class="nearby-card" data-field="link">
           <img class="nearby-card-image" data-field="image" alt="" loading="lazy" hidden>
-          <img class="nearby-card-placeholder" data-field="placeholder" src="assets/images/ziyaraat-logo.webp" alt="">
+          <img class="image-placeholder-mark" data-field="placeholder" src="assets/images/ziyaraat-logo.webp" alt="">
           <span class="nearby-card-content">
             <span class="nearby-card-name" data-field="name"></span>
             <span class="nearby-card-distance" data-field="distance"></span>
@@ -96,8 +100,11 @@
         <div class="place-slider">
           <button class="slider-arrow" type="button" aria-label="Previous place" data-action="previous" data-i18n-aria-label="previous"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
           <div class="place-image-wrap">
-            <img class="place-image" data-field="image" alt="">
-            <div class="image-placeholder" data-field="image-placeholder" hidden data-i18n="imageSoon">Image coming soon</div>
+            <img class="place-image" data-field="image" alt="" hidden>
+            <div class="image-placeholder" data-field="image-placeholder" hidden>
+              <img class="image-placeholder-mark" src="assets/images/ziyaraat-logo.webp" alt="">
+              <span class="image-placeholder-label" data-field="placeholder-label" data-i18n="imageSoon">Image coming soon</span>
+            </div>
           </div>
           <button class="slider-arrow" type="button" aria-label="Next place" data-action="next" data-i18n-aria-label="next"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
         </div>

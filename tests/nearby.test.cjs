@@ -270,6 +270,19 @@ test('nearby cards show eligible place photos and clear placeholders without car
   assert.throws(() => setup(undefined, [{...source[0], image: {...source[0].image, src: 'https://example.com/image.jpg'}}]), /Invalid local image/);
 });
 
+test('nearby cards fall back when a place photo fails', () => {
+  const place = places.find(item => item.sourceCode === 'MED-QUBA');
+  const {fields, map} = setup(undefined, [place]);
+  map.events.click({latlng: {lat: place.latitude, lng: place.longitude}});
+  const link = fields['[data-field="results"]'].children[0].children[0].children[0];
+  assert.equal(link.children[0].hidden, false);
+  assert.equal(link.children[1].hidden, true);
+  link.children[0].events.error();
+  assert.equal(link.children[0].hidden, true);
+  assert.equal(link.children[1].hidden, false);
+  assert.equal(link.children[2].children[2].textContent, 'Image unavailable');
+});
+
 test('nearby cards use Urdu names, distance and placeholder text', () => {
   const source = places.find(place => place.sourceCode === 'MED-UMAR');
   const {fields, map} = setup(undefined, [source], {language: 'ur'});

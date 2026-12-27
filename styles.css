@@ -668,7 +668,7 @@ body.nearby-map-open {
   object-fit: cover;
 }
 
-.nearby-card-placeholder {
+.image-placeholder-mark {
   position: absolute;
   inset: 12% 25%;
   width: 50%;
@@ -679,7 +679,7 @@ body.nearby-map-open {
 }
 
 .nearby-card-image[hidden],
-.nearby-card-placeholder[hidden] {
+.image-placeholder-mark[hidden] {
   display: none;
 }
 
@@ -769,6 +769,27 @@ body.nearby-map-open {
   width: 100%;
   height: 12rem;
   object-fit: cover;
+}
+
+.image-placeholder {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  overflow: hidden;
+  background: #274c3c;
+  color: #fff;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.image-placeholder-label {
+  z-index: 1;
+  padding: 1rem;
+}
+
+.card-image[hidden],
+.image-placeholder[hidden] {
+  display: none;
 }
 
 .card-content {
@@ -1026,18 +1047,15 @@ h2 {
 }
 
 .place-image,
-.image-placeholder {
+.place-image-wrap .image-placeholder {
   display: block;
   width: 100%;
   height: clamp(12rem, 30vw, 20rem);
   object-fit: cover;
 }
 
-.image-placeholder {
+.place-image-wrap .image-placeholder {
   display: grid;
-  place-items: center;
-  color: var(--place-secondary);
-  font-size: 0.9rem;
 }
 
 .place-image[hidden],
@@ -1301,7 +1319,7 @@ h2 {
   }
 
   .place-image,
-  .image-placeholder {
+  .place-image-wrap .image-placeholder {
     height: clamp(11rem, 50vw, 15rem);
   }
 }
