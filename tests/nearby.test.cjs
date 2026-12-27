@@ -61,6 +61,20 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
   fields['[data-action="open-trip"]'] = new Element();
   const container = new Element();
   container.querySelector = selector => fields[selector];
+  const cardTemplate = {content: {}};
+  function makeCard() {
+    const item = new Element();
+    const elements = Object.fromEntries(['link', 'image', 'placeholder', 'name', 'distance', 'image-note']
+      .map(name => [`[data-field="${name}"]`, new Element()]));
+    const link = elements['[data-field="link"]'];
+    const content = new Element();
+    content.append(elements['[data-field="name"]'], elements['[data-field="distance"]'], elements['[data-field="image-note"]']);
+    link.append(elements['[data-field="image"]'], elements['[data-field="placeholder"]'], content);
+    elements['[data-field="image"]'].hidden = true;
+    item.append(link);
+    item.querySelector = selector => elements[selector];
+    return item;
+  }
   const markers = [];
   const map = {
     events: {},
@@ -124,7 +138,7 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
       body: new Element(),
       documentElement: new Element(),
       addEventListener: (type, handler) => { documentEvents[type] = handler; },
-      importNode: () => new Element(),
+      importNode: content => content === cardTemplate.content ? makeCard() : new Element(),
       createElement: () => new Element(),
       createDocumentFragment: () => new Element()
     }
@@ -133,7 +147,7 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
   context.testLanguage = options.language || 'en';
   context.testLocale = JSON.parse(fs.readFileSync(`locales/${context.testLanguage}.json`));
   vm.runInContext('locale = testLocale; language = testLanguage', context);
-  context.renderNearby(container, {content: {}}, sourcePlaces.map(place => ({destination: 'madinah', ...place})));
+  context.renderNearby(container, {content: {}}, cardTemplate, sourcePlaces.map(place => ({destination: 'madinah', ...place})));
   return {context, fields, map, tiles, markers, opened, navigated, documentEvents, windowEvents, timers, animationFrames};
 }
 
@@ -190,7 +204,7 @@ test('supplied locations exclude Tooba and validate coordinate pairs', () => {
 });
 
 test('pins open supplied maps links while nearby results open place descriptions', () => {
-  const {fields, map, markers, opened} = setup();
+  const {context, fields, map, markers, opened} = setup();
   assert.equal(markers.length, 27);
   assert.equal(markers[0].tooltip.content.textContent, 'Masjid Quba');
   assert.equal(markers[0].tooltip.options.permanent, true);
@@ -200,19 +214,24 @@ test('pins open supplied maps links while nearby results open place descriptions
   assert.deepEqual(opened[0].slice(1), ['_blank', 'noopener,noreferrer']);
   map.events.click({latlng: {lat: 24.439391, lng: 39.617301}});
   const results = fields['[data-field="results"]'];
-  assert.equal(results.children[0].children.length, 5);
+  assert.equal(results.children[0].children.length, 20);
   const first = results.children[0].children[0].children[0];
-  assert.match(first.textContent, /Masjid Quba — 0.0 km straight-line/);
+  assert.match(first.attributes['aria-label'], /Masjid Quba — 0.0 km straight-line/);
   assert.equal(first.href, 'place.html?destination=madinah&place=quba');
   assert.equal(new URL(first.href, 'https://example.com/ziyarat/').href, 'https://example.com/ziyarat/place.html?destination=madinah&place=quba');
-  assert.match(first.textContent, /view place/);
+  assert.match(first.attributes['aria-label'], /view place/);
+  assert.equal(first.children[0].src, 'assets/images/MED-QUBA.jpg');
+  assert.equal(first.children[0].alt, '');
+  assert.equal(first.children[1].hidden, true);
+  assert.equal(first.children[2].children[0].textContent, 'Masjid Quba');
+  assert.equal(first.children[2].children[1].textContent, '0.0 km straight-line');
   const mapElement = fields['[data-field="map"]'];
   mapElement.events.keydown({target: mapElement, key: 'Enter', preventDefault() {}});
   const nearest = places.filter(place => place.latitude !== undefined)
-    .map(place => ({place, distance: Math.hypot(place.latitude - 24.5, (place.longitude - 39.6) * Math.cos(24.5 * Math.PI / 180))}))
+    .map(place => ({place, distance: context.straightLineKm({latitude: 24.5, longitude: 39.6}, place)}))
     .sort((a, b) => a.distance - b.distance)
-    .slice(0, 5).map(({place}) => place.name);
-  assert.deepEqual(results.children[0].children.map(item => item.children[0].textContent.split(' — ')[0]), nearest);
+    .slice(0, 20).map(({place}) => place.name);
+  assert.deepEqual(results.children[0].children.map(item => item.children[0].children[2].children[0].textContent), nearest);
   markers[0].events.click();
   assert.equal(opened[1][0], opened[0][0]);
   const mapped = places.filter(place => place.latitude !== undefined);
@@ -227,9 +246,40 @@ test('nearby place descriptions use unique location codes and stable slugs', () 
   map.events.click({latlng: {lat: 24.439391, lng: 39.617301}});
   const first = fields['[data-field="results"]'].children[0].children[0].children[0];
   assert.equal(first.href, 'place.html?destination=madinah&place=renamed-place');
-  assert.match(first.textContent, /^Renamed place/);
+  assert.match(first.attributes['aria-label'], /^Renamed place/);
   assert.throws(() => setup(undefined, [{...places[0], sourceCode: undefined}]), /Missing location code/);
   assert.throws(() => setup(undefined, [places[0], {...places[1], sourceCode: places[0].sourceCode}]), /duplicate location code/);
+});
+
+test('nearby cards show eligible place photos and clear placeholders without card credits', () => {
+  const source = ['MED-QUBA', 'MED-JUMMA', 'MED-UMAR'].map(code => places.find(place => place.sourceCode === code));
+  const {fields, map} = setup(undefined, source);
+  map.events.click({latlng: {lat: 24.439391, lng: 39.617301}});
+  const cards = fields['[data-field="results"]'].children[0].children;
+  assert.equal(cards.length, 3);
+  const card = name => cards.find(item => item.children[0].children[2].children[0].textContent === name).children[0];
+  const quba = card(source[0].name);
+  assert.equal(quba.children[0].src, source[0].image.src);
+  assert.equal(quba.children[0].hidden, false);
+  const credited = card(source[1].name);
+  assert.equal(credited.children[0].hidden, true);
+  assert.equal(credited.children[2].children[2].textContent, 'Photo on place page');
+  const missing = card(source[2].name);
+  assert.equal(missing.children[0].hidden, true);
+  assert.equal(missing.children[2].children[2].textContent, 'Image coming soon');
+  assert.throws(() => setup(undefined, [{...source[0], image: {...source[0].image, src: 'https://example.com/image.jpg'}}]), /Invalid local image/);
+});
+
+test('nearby cards use Urdu names, distance and placeholder text', () => {
+  const source = places.find(place => place.sourceCode === 'MED-UMAR');
+  const {fields, map} = setup(undefined, [source], {language: 'ur'});
+  const ur = JSON.parse(fs.readFileSync('locales/ur.json'));
+  map.events.click({latlng: {lat: source.latitude, lng: source.longitude}});
+  const link = fields['[data-field="results"]'].children[0].children[0].children[0];
+  assert.equal(link.children[2].children[0].textContent, source.urduName);
+  assert.match(link.children[2].children[1].textContent, /\u20680\.0\u2069/);
+  assert.equal(link.children[2].children[2].textContent, ur.imageSoon);
+  assert.match(link.attributes['aria-label'], /0\.0/);
 });
 
 test('all available destinations appear on the map with their own routes and trip stops', () => {
@@ -285,7 +335,7 @@ test('current location is requested on entry and populates nearby results', () =
   const denied = setup({getCurrentPosition(ok, fail) { fail({code: 1}); }});
   assert.match(denied.fields['[data-field="origin-status"]'].textContent, /denied.*map/i);
   denied.map.events.click({latlng: {lat: 24.439391, lng: 39.617301}});
-  assert.equal(denied.fields['[data-field="results"]'].children[0].children.length, 5);
+  assert.equal(denied.fields['[data-field="results"]'].children[0].children.length, 20);
   assert.match(setup().fields['[data-field="origin-status"]'].textContent, /unavailable.*map/i);
 });
 
@@ -559,7 +609,7 @@ test('trip confirmation returns focus to the map opener if the map was closed du
 function setupWithInvalidMapUrl() {
   const {context} = setup();
   const container = new Element();
-  context.renderNearby(container, {content: {}}, [{...places[0], destination: 'madinah', mapUrl: 'https://example.com/'}]);
+  context.renderNearby(container, {content: {}}, {content: {}}, [{...places[0], destination: 'madinah', mapUrl: 'https://example.com/'}]);
 }
 
 test('overlapping place labels are hidden and reappear after moving apart', () => {
