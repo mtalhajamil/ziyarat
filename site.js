@@ -593,7 +593,6 @@ function renderNearby(container, template, places) {
   const tripDialog = field(container, 'trip-dialog');
   const tripOrigin = field(container, 'trip-origin');
   const tripStops = field(container, 'trip-stops');
-  const tripParts = field(container, 'trip-parts');
   const tripDialogStatus = field(container, 'trip-dialog-status');
   const tripOpenProgress = field(container, 'trip-open-progress');
   const tripOpenSpinner = field(container, 'trip-open-spinner');
@@ -826,29 +825,9 @@ function renderNearby(container, template, places) {
     resetTrip();
     function updateTrip() {
       const stops = nearestTripPlaces(start, choices.filter(choice => choice.checkbox.checked).map(choice => choice.stop));
-      pendingTripUrl = null;
-      tripParts.replaceChildren();
-      openTrip.hidden = stops.length > 4;
+      pendingTripUrl = stops.length ? tripDirectionsUrl(start, stops) : null;
       openTrip.disabled = !stops.length;
-      tripDialogStatus.textContent = !stops.length ? t('tripSelectPlaces') :
-        stops.length > 4 ? t('tripPartsExplanation') : '';
-      if (!stops.length) return;
-      if (stops.length <= 4) {
-        pendingTripUrl = tripDirectionsUrl(start, stops);
-        return;
-      }
-      const total = Math.ceil(stops.length / 4);
-      let partOrigin = start;
-      for (let index = 0; index < total; index++) {
-        const part = stops.slice(index * 4, index * 4 + 4);
-        const link = document.createElement('a');
-        link.href = tripDirectionsUrl(partOrigin, part);
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.textContent = t('tripOpenPart', {part: index + 1, total});
-        tripParts.append(link);
-        partOrigin = part[part.length - 1];
-      }
+      tripDialogStatus.textContent = stops.length ? '' : t('tripSelectPlaces');
     }
     updateTrip();
     tripOrigin.textContent = t(selected ? 'tripSelectedOrigin' : 'tripCurrentOrigin');

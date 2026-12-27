@@ -58,13 +58,12 @@
             <h2 id="trip-title" data-i18n="tripTitle">Your nearest places trip</h2>
             <button type="button" class="trip-close" data-action="close-trip" aria-label="Close trip preview" title="Close trip preview" autofocus data-i18n-aria-label="closeTrip" data-i18n-title="closeTrip">&times;</button>
           </div>
-          <p id="trip-description"><span data-field="trip-origin"></span> <span data-i18n="tripDescription">Choose from the nine closest places. Selected stops are ordered by straight-line distance, not road optimization. Google Maps may omit waypoints on some devices.</span></p>
+          <p id="trip-description"><span data-field="trip-origin"></span> <span data-i18n="tripDescription">Choose from the nine closest places. Stops are ordered by straight-line distance, not road optimization. Google Maps mobile browsers support only three intermediate stops, and some products ignore them. Check your route for missing stops.</span></p>
           <ul class="trip-stops" data-field="trip-stops" aria-label="Select places to visit" data-i18n-aria-label="tripChoosePlaces"></ul>
           <p class="trip-dialog-status" data-field="trip-dialog-status" role="status"></p>
           <span class="visually-hidden" data-field="trip-open-progress" role="status"></span>
           <div class="trip-dialog-actions">
             <button type="button" class="trip-open" data-action="open-trip"><span data-i18n="openGoogleMaps">Open Google Maps</span> <span class="trip-spinner" data-field="trip-open-spinner" aria-hidden="true" hidden></span></button>
-            <div class="trip-parts" data-field="trip-parts"></div>
           </div>
         </dialog>
         <div class="nearby-heading">
