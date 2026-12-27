@@ -848,13 +848,14 @@ test('all pages use the same versioned stylesheet and script', () => {
     assert.ok(versioned[0]);
     assert.ok(versioned.every(version => version === versioned[0]));
   }
-  for (const asset of ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png']) {
-    const references = pages.map(page => page.match(new RegExp(`assets/${asset.replace('.', '\\.')}\\?v=[\\w-]+`))?.[0]);
+  for (const asset of ['ziyaraat-favicon.png', 'ziyaraat-apple.png']) {
+    const references = pages.map(page => page.match(new RegExp(`assets/images/${asset.replace('.', '\\.')}\\?v=[\\w-]+`))?.[0]);
     assert.ok(references[0]);
     assert.ok(references.every(reference => reference === references[0]));
-    assert.ok(fs.existsSync(`assets/${asset}`));
+    assert.ok(fs.existsSync(`assets/images/${asset}`));
   }
-  assert.match(fs.readFileSync('assets/favicon.svg', 'utf8'), /<svg\b/);
+  for (const page of pages) assert.match(page, /<a class="brand"[^>]*><img src="assets\/images\/ziyaraat-logo\.webp"[^>]*alt="">/);
+  assert.ok(fs.existsSync('assets/images/ziyaraat-logo.webp'));
 });
 
 test('shared page and nearby page resolve resources under a project path', () => {
@@ -862,7 +863,7 @@ test('shared page and nearby page resolve resources under a project path', () =>
   assert.ok(nearby.includes('<base href="../">'));
   for (const root of [new URL('https://example.com/ziyarat/place.html?destination=madinah'),
     new URL('../', 'https://example.com/ziyarat/nearby/')]) {
-    for (const asset of ['styles.css', 'site.js', 'templates.html', 'data/madinah.json', 'assets/images/MED-QUBA.jpg', 'assets/favicon.svg']) {
+    for (const asset of ['styles.css', 'site.js', 'templates.html', 'data/madinah.json', 'assets/images/MED-QUBA.jpg', 'assets/images/ziyaraat-logo.webp', 'assets/images/ziyaraat-favicon.png']) {
       assert.equal(new URL(asset, root).href, `https://example.com/ziyarat/${asset}`);
     }
     assert.equal(new URL('place.html?destination=madinah&place=quba', root).href,
