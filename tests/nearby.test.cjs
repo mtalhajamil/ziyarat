@@ -96,9 +96,10 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
     tileLayer: () => tiles,
     divIcon: () => ({}),
     circleMarker: layer,
-    marker(_coordinates, options) {
+    marker(coordinates, options) {
       const marker = layer();
       marker.title = options.title;
+      marker.coordinates = coordinates;
       markers.push(marker);
       return marker;
     }
@@ -129,7 +130,7 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
   vm.runInContext(script, context);
   context.testLocale = JSON.parse(fs.readFileSync('locales/en.json'));
   vm.runInContext('locale = testLocale', context);
-  context.renderNearby(container, {content: {}}, sourcePlaces);
+  context.renderNearby(container, {content: {}}, sourcePlaces.map(place => ({destination: 'madinah', ...place})));
   return {context, fields, map, tiles, markers, opened, navigated, documentEvents, windowEvents, timers, animationFrames};
 }
 
@@ -212,6 +213,38 @@ test('nearby place descriptions use unique location codes and stable slugs', () 
   assert.match(first.textContent, /^Renamed place/);
   assert.throws(() => setup(undefined, [{...places[0], sourceCode: undefined}]), /Missing location code/);
   assert.throws(() => setup(undefined, [places[0], {...places[1], sourceCode: places[0].sourceCode}]), /duplicate location code/);
+});
+
+test('all available destinations appear on the map with their own routes and trip stops', () => {
+  const destinations = JSON.parse(fs.readFileSync('data/destinations.json'))
+    .map(id => JSON.parse(fs.readFileSync(`data/${id}.json`)));
+  const combined = setup().context.nearbyPlaces(destinations);
+  const {fields, map, markers, opened, navigated} = setup(undefined, combined);
+  const mapped = combined.filter(place => place.latitude !== undefined);
+  assert.equal(markers.length, 50);
+  assert.equal(mapped[0].destination, 'madinah');
+  assert.equal(mapped.filter(place => place.destination === 'makkah').length, 17);
+  assert.equal(mapped.filter(place => place.destination === 'badr').length, 6);
+  assert.ok(!mapped.some(place => place.sourceCode === 'MED-TOOBA'));
+  for (const [index, place] of mapped.entries()) {
+    assert.deepEqual(Array.from(markers[index].coordinates), [place.latitude, place.longitude]);
+    markers[index].events.click();
+    assert.equal(opened[index][0], place.mapUrl);
+  }
+  for (const code of ['MAK-HIRA', 'BDR-ANAS-BIN-MALIK']) {
+    const place = mapped.find(item => item.sourceCode === code);
+    map.events.click({latlng: {lat: place.latitude, lng: place.longitude}});
+    const first = fields['[data-field="results"]'].children[0].children[0].children[0];
+    assert.equal(first.href, `place.html?destination=${place.destination}&place=${place.slug}`);
+    fields['[data-action="map-trip"]'].events.click();
+    const stops = fields['[data-field="trip-stops"]'].children[0].children.map(item => item.textContent);
+    assert.equal(stops[0], place.name);
+    fields['[data-action="open-trip"]'].events.click();
+    const route = new URL(navigated.at(-1));
+    assert.equal(route.searchParams.get('origin'), `${place.latitude},${place.longitude}`);
+    fields['[data-action="close-trip"]'].events.click();
+  }
+  assert.throws(() => setup(undefined, [{...places[0], destination: '../makkah'}]), /Invalid place destination/);
 });
 
 test('current location is requested on entry and populates nearby results', () => {
@@ -418,7 +451,7 @@ test('trip confirmation returns focus to the map opener if the map was closed du
 function setupWithInvalidMapUrl() {
   const {context} = setup();
   const container = new Element();
-  context.renderNearby(container, {content: {}}, [{...places[0], mapUrl: 'https://example.com/'}]);
+  context.renderNearby(container, {content: {}}, [{...places[0], destination: 'madinah', mapUrl: 'https://example.com/'}]);
 }
 
 test('overlapping place labels are hidden and reappear after moving apart', () => {

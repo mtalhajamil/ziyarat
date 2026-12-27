@@ -270,6 +270,16 @@ async function loadDestinations() {
   }));
 }
 
+function nearbyPlaces(destinations) {
+  const available = destinations.filter(destination => destination.page);
+  const madinah = available.find(destination => destination.id === 'madinah');
+  if (!madinah) throw new Error('Missing Madinah data.');
+  return [madinah, ...available.filter(destination => destination !== madinah)].flatMap(destination => {
+    if (!Array.isArray(destination.places)) throw new Error(`Invalid ${destination.id} places.`);
+    return destination.places.map(place => ({...place, destination: destination.id}));
+  });
+}
+
 function setupCountries(container, templates, destinations, countries) {
   const menu = document.getElementById('country-filter');
   const options = document.getElementById('country-options');
@@ -551,6 +561,9 @@ function renderNearby(container, template, places) {
     return hasLatitude;
   }).map(place => {
     if (!placesByCode.has(place.sourceCode)) throw new Error('Missing location code.');
+    if (typeof place.destination !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(place.destination)) {
+      throw new Error('Invalid place destination.');
+    }
     if (typeof place.slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(place.slug)) {
       throw new Error('Invalid place slug.');
     }
@@ -680,7 +693,7 @@ function renderNearby(container, template, places) {
       const details = placesByCode.get(place.sourceCode);
       const item = document.createElement('li');
       const link = document.createElement('a');
-      link.href = `place.html?destination=madinah&place=${encodeURIComponent(details.slug)}`;
+      link.href = `place.html?destination=${encodeURIComponent(details.destination)}&place=${encodeURIComponent(details.slug)}`;
       link.textContent = t('distance', {name: localizedName(details), distance: distance.toFixed(1)});
       item.append(link);
       list.append(item);
@@ -887,15 +900,14 @@ async function start() {
       placeDestination(places);
     }
     const [data, countries] = await Promise.all([
-      destinations ? loadDestinations() :
-        loadResource(`data/${nearby ? 'madinah' : placeDestination(places)}.json`, 'json'),
+      destinations || nearby ? loadDestinations() :
+        loadResource(`data/${placeDestination(places)}.json`, 'json'),
       destinations ? loadResource('data/countries.json', 'json') : null
     ]);
     if (destinations) {
       setupCountries(destinations, templates, data, countries);
     } else if (nearby) {
-      if (data.id !== 'madinah') throw new Error('Invalid Madinah data.');
-      renderNearby(nearby, getTemplate(templates, 'nearby-template'), data.places);
+      renderNearby(nearby, getTemplate(templates, 'nearby-template'), nearbyPlaces(data));
     } else if (places) {
       const template = getTemplate(templates, 'place-template');
       const destination = placeDestination(places);
