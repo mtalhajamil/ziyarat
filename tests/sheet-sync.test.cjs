@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {parseCsv, planSync, writeDocuments} = require('../scripts/update-from-sheet.cjs');
 
-const header = '#,Code,Name,Location,Latitude,Longitude,Video Link,Description Urdu,Description English\r\n';
+const header = '#,Code,Name English,Location,Latitude,Longitude,Video Link,Description Urdu,Description English\r\n';
 const row = (code, name, url = '', latitude = '', longitude = '', video = '', urdu = '', english = '') =>
   ['1', code, name, url, latitude, longitude, video, urdu, english]
     .map(value => `"${value.replaceAll('"', '""')}"`).join(',') + '\r\n';
@@ -24,6 +24,32 @@ const csvs = (madinah) => ({
   madinah: 'Decorative title,,,,,,,\r\n' + header + madinah,
   makkah: header + row('MAK-A', 'A'),
   badr: header.replace('Code', 'Site Code') + row('BDR-A', 'A')
+});
+
+const fullHeader = '#,Code,Name English,Name Urdu,Name Arabic,Location,Latitude,Longitude,Video Link,' +
+  'Description English,Description Urdu,Description Arabic,Image URL,Voice Note URL\r\n';
+const fullRow = (code, fields) => ['1', code, ...['nameEn', 'nameUr', 'nameAr', 'location', 'lat', 'lon', 'video',
+  'english', 'urdu', 'arabic', 'image', 'voice'].map(key => fields[key] ?? '')]
+  .map(value => `"${value.replaceAll('"', '""')}"`).join(',') + '\r\n';
+
+test('sync reads names, Arabic description, image and voice note columns', () => {
+  const data = docs();
+  const input = {...csvs(''), madinah: fullHeader + fullRow('MED-QUBA', {
+    nameEn: 'Masjid Quba', nameUr: 'مسجد قبا', nameAr: 'مسجد قباء', arabic: 'نص عربي',
+    image: 'https://example.com/quba.jpg', voice: 'https://example.com/quba.mp3'
+  }) + fullRow('MED-TOOBA', {})};
+  const plan = planSync(input, data);
+  const place = plan.documents.madinah.places[0];
+  assert.equal(place.name, 'Masjid Quba');
+  assert.equal(place.urduName, 'مسجد قبا');
+  assert.equal(place.arabicName, 'مسجد قباء');
+  assert.equal(place.arabic, 'نص عربي');
+  assert.equal(place.imageUrl, 'https://example.com/quba.jpg');
+  assert.equal(place.voiceUrl, 'https://example.com/quba.mp3');
+  assert.deepEqual(place.image, {src: 'keep'});
+  for (const bad of [{image: 'http://example.com/a.jpg'}, {voice: 'javascript:alert(1)'}, {nameAr: 'Latin only'}, {arabic: 'Latin only'}]) {
+    assert.throws(() => planSync({...input, madinah: fullHeader + fullRow('MED-QUBA', bad) + fullRow('MED-TOOBA', {})}, data));
+  }
 });
 
 test('CSV parser preserves quotes, multiline Urdu and trailing empty fields', () => {

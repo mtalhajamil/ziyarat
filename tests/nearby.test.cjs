@@ -146,7 +146,7 @@ function setup(geolocation, sourcePlaces = places, options = {}) {
   vm.runInContext(script, context);
   context.testLanguage = options.language || 'en';
   context.testLocale = JSON.parse(fs.readFileSync(`locales/${context.testLanguage}.json`));
-  vm.runInContext('locale = testLocale; language = testLanguage', context);
+  vm.runInContext('locale = testLocale; language = testLanguage; rtl = testLanguage !== "en"', context);
   context.renderNearby(container, {content: {}}, cardTemplate, sourcePlaces.map(place => ({destination: 'madinah', ...place})));
   return {context, fields, map, tiles, markers, opened, navigated, documentEvents, windowEvents, timers, animationFrames};
 }

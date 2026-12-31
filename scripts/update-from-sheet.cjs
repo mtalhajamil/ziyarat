@@ -69,6 +69,18 @@ function videoUrl(value) {
   }
 }
 
+function httpsUrl(value, label) {
+  let url;
+  try { url = new URL(value); } catch { throw new Error(`Invalid ${label}.`); }
+  if (url.protocol !== 'https:' || url.username || url.password || /[\s\x00-\x1f]/.test(value)) {
+    throw new Error(`Invalid ${label}.`);
+  }
+}
+
+function singleLine(value, label) {
+  if (/[\r\n\x00-\x1f]/.test(value)) throw new Error(`Invalid ${label}.`);
+}
+
 function planSync(csvs, originalDocuments) {
   const documents = structuredClone(originalDocuments);
   const changes = [], warnings = [];
@@ -88,25 +100,45 @@ function planSync(csvs, originalDocuments) {
     }
     if (typeof csvs[destination] !== 'string') throw new Error(`Missing ${destination} CSV.`);
     const rows = parseCsv(csvs[destination]);
-    const headers = ['Name', 'Location', 'Latitude', 'Longitude', 'Video Link', 'Description Urdu', 'Description English'];
+    // Each key lists accepted header names; optional columns may be absent from older sheets.
+    const columns = {
+      Name: {names: ['Name English', 'Name'], required: true},
+      NameUrdu: {names: ['Name Urdu']},
+      NameArabic: {names: ['Name Arabic']},
+      Location: {names: ['Location'], required: true},
+      Latitude: {names: ['Latitude'], required: true},
+      Longitude: {names: ['Longitude'], required: true},
+      Video: {names: ['Video Link'], required: true},
+      Urdu: {names: ['Description Urdu'], required: true},
+      English: {names: ['Description English'], required: true},
+      Arabic: {names: ['Description Arabic']},
+      Image: {names: ['Image URL']},
+      Voice: {names: ['Voice Note URL']}
+    };
+    const trimmed = row => row.map(cell => cell.trim());
     const matches = rows.map((row, index) => ({row, index})).filter(({row}) =>
-      row.some(cell => ['Code', 'Site Code'].includes(cell.trim())) &&
-      headers.every(header => row.some(cell => cell.trim() === header)));
+      trimmed(row).some(cell => ['Code', 'Site Code'].includes(cell)) &&
+      Object.values(columns).filter(column => column.required)
+        .every(column => column.names.some(name => trimmed(row).includes(name))));
     if (matches.length !== 1) throw new Error(`Missing or ambiguous ${destination} header.`);
     const {row: header, index: headerIndex} = matches[0];
+    const find = names => trimmed(header).map((cell, index) => ({cell, index}))
+      .filter(item => names.includes(item.cell));
     const positions = {};
-    for (const key of ['Code', ...headers]) {
-      const indices = header.map((cell, index) => ({cell: cell.trim(), index}))
-        .filter(item => key === 'Code' ? ['Code', 'Site Code'].includes(item.cell) : item.cell === key);
-      if (indices.length !== 1) throw new Error(`Ambiguous ${destination} column: ${key}.`);
-      positions[key] = indices[0].index;
+    const codeColumns = find(['Code', 'Site Code']);
+    if (codeColumns.length !== 1) throw new Error(`Ambiguous ${destination} column: Code.`);
+    positions.Code = codeColumns[0].index;
+    for (const [key, column] of Object.entries(columns)) {
+      const indices = find(column.names);
+      if (indices.length > 1) throw new Error(`Ambiguous ${destination} column: ${column.names[0]}.`);
+      if (indices.length) positions[key] = indices[0].index;
     }
     const seen = new Set();
     for (let index = headerIndex + 1; index < rows.length; index++) {
       const row = rows[index];
-      const get = key => (row[positions[key]] ?? '').trim();
+      const get = key => positions[key] === undefined ? '' : (row[positions[key]] ?? '').trim();
       const code = get('Code');
-      if (!code && headers.every(key => !get(key))) continue;
+      if (!code && Object.keys(columns).every(key => !get(key))) continue;
       if (!new RegExp(`^${tab.prefix}-[A-Z0-9]+(?:-[A-Z0-9]+)*$`).test(code)) {
         throw new Error(`Invalid or missing ${destination} code at CSV row ${index + 1}.`);
       }
@@ -120,13 +152,24 @@ function planSync(csvs, originalDocuments) {
           place[field] = value;
         }
       };
-      const name = get('Name'), location = get('Location'), video = get('Video Link');
+      const name = get('Name'), location = get('Location'), video = get('Video');
       const latitude = get('Latitude'), longitude = get('Longitude');
-      const urdu = get('Description Urdu'), english = get('Description English');
-      if (name) {
-        if (/[\r\n\x00-\x1f]/.test(name)) throw new Error(`Invalid name for ${code}.`);
-        set('name', name);
+      const urdu = get('Urdu'), english = get('English'), arabic = get('Arabic');
+      const nameUrdu = get('NameUrdu'), nameArabic = get('NameArabic');
+      const image = get('Image'), voice = get('Voice');
+      if (name) { singleLine(name, `name for ${code}`); set('name', name); }
+      if (nameUrdu) {
+        singleLine(nameUrdu, `Urdu name for ${code}`);
+        if (!/\p{Script=Arabic}/u.test(nameUrdu)) throw new Error(`Urdu name for ${code} is not Arabic-script text.`);
+        set('urduName', nameUrdu);
       }
+      if (nameArabic) {
+        singleLine(nameArabic, `Arabic name for ${code}`);
+        if (!/\p{Script=Arabic}/u.test(nameArabic)) throw new Error(`Arabic name for ${code} is not Arabic-script text.`);
+        set('arabicName', nameArabic);
+      }
+      if (image) { httpsUrl(image, `Image URL for ${code}`); set('imageUrl', image); }
+      if (voice) { httpsUrl(voice, `Voice Note URL for ${code}`); set('voiceUrl', voice); }
       if (location) {
         mapUrl(location);
         if (code === 'MED-TOOBA' && location === 'https://maps.app.goo.gl/YgwShjVqZ6WFkkXs9') {
@@ -161,6 +204,10 @@ function planSync(csvs, originalDocuments) {
           normalized(place.urdu) !== normalized(urdu))) {
         if (place.english) warnings.push(`${code}: review the existing English translation after the Urdu text changes.`);
         set('urdu', urdu);
+      }
+      if (arabic) {
+        if (!/\p{Script=Arabic}/u.test(arabic)) throw new Error(`Arabic description for ${code} is not Arabic-script text.`);
+        set('arabic', arabic);
       }
       if (english && place.english !== english) {
         if (typeof place.english === 'string' && place.english.trim() && place.curatedEnglish === undefined) {

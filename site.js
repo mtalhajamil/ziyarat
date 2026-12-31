@@ -3,12 +3,29 @@
 let placeResizeHandler = null;
 let locale = {};
 let language;
+let rtl = false;
+
+// Optional per-language data fields; English is the base (`name`, `description`).
+const LOCALIZED_FIELDS = {
+  ur: {name: 'urduName', description: 'urduDescription'},
+  ar: {name: 'arabicName', description: 'arabicDescription'}
+};
+
+// Place description panels. Each language has its own `data-field` set in templates.html.
+const PANELS = [
+  {id: 'en', field: 'english', soon: 'englishSoon',
+    labels: ['showMoreDescription', 'showLessDescription', 'showMore', 'showLess']},
+  {id: 'ur', field: 'urdu', soon: 'urduSoon',
+    labels: ['urduShowMoreDescription', 'urduShowLessDescription', 'urduShowMore', 'urduShowLess']},
+  {id: 'ar', field: 'arabic', soon: 'arabicSoon',
+    labels: ['showMoreDescription', 'showLessDescription', 'showMore', 'showLess']}
+];
 
 function t(key, values = {}) {
   const message = requireText(locale[key], `locale key ${key}`);
   return message.replace(/\{(\w+)\}/g, (match, name) => {
     if (!Object.prototype.hasOwnProperty.call(values, name)) return match;
-    return language === 'ur' ? `\u2068${values[name]}\u2069` : values[name];
+    return rtl ? `\u2068${values[name]}\u2069` : values[name];
   });
 }
 
@@ -24,7 +41,8 @@ function translate(root) {
 }
 
 function localizedName(item) {
-  return language === 'ur' && item.urduName ? item.urduName : item.name;
+  const key = LOCALIZED_FIELDS[language]?.name;
+  return (key && item[key]) || item.name;
 }
 
 async function setupLocale(templates) {
@@ -54,6 +72,7 @@ async function setupLocale(templates) {
   locale = await loadResource(selected.locale, 'json');
   document.documentElement.lang = language;
   document.documentElement.dir = selected.direction;
+  rtl = selected.direction === 'rtl';
   const container = document.getElementById('language-container');
   if (!container) throw new Error('Missing language container.');
   const content = document.importNode(getTemplate(templates, 'language-template').content, true);
@@ -236,8 +255,8 @@ function renderDestinations(container, templates, entries) {
       name.replaceChildren(link);
       if (item.description) {
         const description = field(card, 'description');
-        description.textContent = language === 'ur' && item.urduDescription
-          ? item.urduDescription : item.description;
+        const key = LOCALIZED_FIELDS[language]?.description;
+        description.textContent = (key && item[key]) || item.description;
         description.hidden = false;
       }
       status.hidden = true;
@@ -384,6 +403,10 @@ function renderPlaces(container, template, places, slug = container.dataset.plac
     if (place.image !== undefined) validateImage(place.image);
     if (place.english !== undefined) requireText(place.english, 'English description');
     if (place.urdu !== undefined) requireText(place.urdu, 'Urdu description');
+    if (place.arabic !== undefined) requireText(place.arabic, 'Arabic description');
+    for (const key of ['urduName', 'arabicName']) {
+      if (place[key] !== undefined) requireText(place[key], `place ${key}`);
+    }
     if (place.videoUrl !== undefined) {
       const video = new URL(requireText(place.videoUrl, 'video URL'));
       const validYouTubePath =
@@ -406,10 +429,6 @@ function renderPlaces(container, template, places, slug = container.dataset.plac
   const map = field(content, 'map');
   const mapUnavailable = field(content, 'map-unavailable');
   const video = field(content, 'video');
-  const english = field(content, 'english');
-  const urdu = field(content, 'urdu');
-  const englishMore = field(content, 'english-more');
-  const urduMore = field(content, 'urdu-more');
   const descriptions = field(content, 'descriptions');
   const descriptionEmpty = field(content, 'description-empty');
   const previous = content.querySelector('[data-action="previous"]');
@@ -453,12 +472,8 @@ function renderPlaces(container, template, places, slug = container.dataset.plac
   } else {
     video.hidden = true;
   }
-  const hasDescriptions = place.english !== undefined || place.urdu !== undefined;
+  const hasDescriptions = PANELS.some(panel => place[panel.field] !== undefined);
   if (hasDescriptions) {
-    english.textContent = place.english ?? t('englishSoon');
-    urdu.textContent = place.urdu ?? t('urduSoon');
-    const englishPanel = field(content, 'english-panel');
-    const urduPanel = field(content, 'urdu-panel');
     function preparePreview(panel, paragraph, button, moreLabel, lessLabel, moreText, lessText) {
       if (panel.hidden) return;
       const expanded = button.getAttribute('aria-expanded') === 'true';
@@ -484,19 +499,22 @@ function renderPlaces(container, template, places, slug = container.dataset.plac
         button.setAttribute('aria-label', expanded ? moreLabel : lessLabel);
       });
     }
-    const enLabels = [t('showMoreDescription'), t('showLessDescription'), t('showMore'), t('showLess')];
-    const urLabels = [t('urduShowMoreDescription'), t('urduShowLessDescription'), t('urduShowMore'), t('urduShowLess')];
-    bindPreview(english, englishMore, ...enLabels);
-    bindPreview(urdu, urduMore, ...urLabels);
-    englishPanel.hidden = language !== 'en';
-    urduPanel.hidden = language !== 'ur';
+    const views = PANELS.map(panel => {
+      const view = {
+        panel: field(content, `${panel.field}-panel`),
+        text: field(content, panel.field),
+        more: field(content, `${panel.field}-more`),
+        labels: panel.labels.map(key => t(key))
+      };
+      view.text.textContent = place[panel.field] ?? t(panel.soon);
+      bindPreview(view.text, view.more, ...view.labels);
+      view.panel.hidden = panel.id !== language;
+      return view;
+    });
     if (placeResizeHandler) window.removeEventListener('resize', placeResizeHandler);
     placeResizeHandler = () => {
-      if (englishPanel.hidden) {
-        preparePreview(urduPanel, urdu, urduMore, ...urLabels);
-      } else {
-        preparePreview(englishPanel, english, englishMore, ...enLabels);
-      }
+      const active = views.find(view => !view.panel.hidden);
+      if (active) preparePreview(active.panel, active.text, active.more, ...active.labels);
     };
     window.addEventListener('resize', placeResizeHandler);
     initializeDescriptions = placeResizeHandler;

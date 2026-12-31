@@ -157,12 +157,15 @@ select:focus-visible {
   content: " ✓";
 }
 
-[lang="ur"] body {
+[lang="ur"] body,
+[lang="ar"] body {
   font-family: "Noto Naskh Arabic", sans-serif;
 }
 
 [lang="ur"] h1,
-[lang="ur"] h2 {
+[lang="ur"] h2,
+[lang="ar"] h1,
+[lang="ar"] h2 {
   font-family: "Noto Naskh Arabic", serif;
   letter-spacing: normal;
   line-height: 1.4;
@@ -1134,11 +1137,13 @@ h2 {
   white-space: pre-line;
 }
 
-.description-grid [lang="ur"] {
+.description-grid [lang="ur"],
+.description-grid [lang="ar"] {
   font-family: "Noto Naskh Arabic", "Geeza Pro", serif;
 }
 
-.description-grid p[lang="ur"] {
+.description-grid p[lang="ur"],
+.description-grid p[lang="ar"] {
   font-size: 1.15rem;
   line-height: 2;
 }

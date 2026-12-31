@@ -45,10 +45,10 @@ function fragment(kind) {
   const node = new Element();
   const fields = kind === 'destination'
     ? ['name', 'image', 'image-placeholder', 'placeholder-label', 'status', 'country', 'description']
-    : ['name', 'image', 'map', 'map-unavailable', 'english', 'urdu', 'image-credit', 'image-source', 'image-license',
+    : ['name', 'image', 'map', 'map-unavailable', 'english', 'urdu', 'arabic', 'image-credit', 'image-source', 'image-license',
       'image-placeholder', 'placeholder-label', 'descriptions', 'description-empty',
-      'english-panel', 'urdu-panel',
-      'english-more', 'urdu-more', 'video'];
+      'english-panel', 'urdu-panel', 'arabic-panel',
+      'english-more', 'urdu-more', 'arabic-more', 'video'];
   for (const name of fields) node.fields[`[data-field="${name}"]`] = new Element();
   if (kind === 'place') {
     node.fields['.place-preview'] = node;
@@ -224,7 +224,7 @@ test('renders destination data and links only available pages', async () => {
 test('city photographs use localized alt text without card credits', async () => {
   const countries = JSON.parse(fs.readFileSync('data/countries.json'));
   const cities = countries.flatMap(country => country.cities || []);
-  for (const lang of ['en', 'ur']) {
+  for (const lang of ['en', 'ur', 'ar']) {
     const locale = JSON.parse(fs.readFileSync(`locales/${lang}.json`));
     const {content, status} = await loadPage('home', false, '', 'madinah', lang);
     assert.equal(status.textContent, '');
@@ -361,6 +361,21 @@ test('city heading and menus inherit text direction for mirrored RTL layout', ()
   assert.doesNotMatch(css, /\.trip-stops label\s*\{[^}]*direction:\s*ltr/s);
 });
 
+test('Arabic preference selects RTL, Arabic names and the Arabic description', async () => {
+  const place = await loadPage('place', false, 'quba', 'madinah', 'ar');
+  assert.equal(place.context.document.documentElement.lang, 'ar');
+  assert.equal(place.context.document.documentElement.dir, 'rtl');
+  assert.equal(place.languageButtons[2].getAttribute('aria-pressed'), 'true');
+  const quba = JSON.parse(fs.readFileSync('data/madinah.json')).places.find(item => item.slug === 'quba');
+  assert.ok(quba.arabicName && quba.arabic);
+  assert.equal(place.content.children[0].fields['[data-field="name"]'].textContent, quba.arabicName);
+  assert.equal(place.content.children[0].fields['[data-field="arabic-panel"]'].hidden, false);
+  assert.equal(place.content.children[0].fields['[data-field="urdu-panel"]'].hidden, true);
+  const home = await loadPage('home', false, '', 'madinah', 'ar');
+  // Destinations have no supplied Arabic names, so they fall back to the English name rather than inventing one.
+  assert.equal(home.content.children[0].children[1].fields['[data-field="name"]'].children[0].textContent, 'Madinah');
+});
+
 test('Urdu interpolated values are isolated for bidirectional text', async () => {
   const {context} = await loadPage('home', false, '', 'madinah', 'ur');
   context.testValues = {name: 'Quba', distance: '1.2'};
@@ -374,7 +389,7 @@ test('Urdu preference persists across pages, uses RTL, and selects Urdu descript
   assert.equal(home.context.document.documentElement.lang, 'ur');
   assert.equal(home.context.document.documentElement.dir, 'rtl');
   assert.equal(home.languageButtons[1].getAttribute('aria-pressed'), 'true');
-  assert.deepEqual(home.languageButtons.map(button => button.textContent), ['English', 'اردو']);
+  assert.deepEqual(home.languageButtons.map(button => button.textContent), ['English', 'اردو', 'العربية']);
   assert.equal(home.content.children[0].children[1].fields['[data-field="name"]'].children[0].textContent, 'مدینہ منورہ');
   home.countryOptions.children.find(button => button.dataset.country === 'turkiye').events.click();
   assert.deepEqual(home.content.children[0].children.map(card => card.fields['[data-field="name"]'].textContent), ['استنبول', 'برصہ']);
@@ -649,17 +664,21 @@ test('Makkah and Badr load their own data, placeholders and local navigation', a
 test('descriptions follow the global language without changing text', async () => {
   for (const [destination, place] of ['madinah', 'makkah'].flatMap(id =>
     data[`data/${id}.json`].filter(place => place.english !== undefined).map(place => [id, place]))) {
-    for (const language of ['en', 'ur']) {
+    for (const language of ['en', 'ur', 'ar']) {
       const {content} = await loadPage('place', false, place.slug, destination, language);
       const view = content.children[0];
       assert.equal(view.fields['[data-field="english-panel"]'].hidden, language !== 'en');
       assert.equal(view.fields['[data-field="urdu-panel"]'].hidden, language !== 'ur');
+      assert.equal(view.fields['[data-field="arabic-panel"]'].hidden, language !== 'ar');
       assert.equal(view.fields['[data-field="english"]'].textContent, place.english);
       assert.equal(view.fields['[data-field="urdu"]'].textContent, place.urdu);
+      assert.equal(view.fields['[data-field="arabic"]'].textContent,
+        place.arabic ?? JSON.parse(fs.readFileSync('locales/ar.json')).arabicSoon);
     }
   }
   const template = fs.readFileSync('templates.html', 'utf8');
   assert.match(template, /data-field="urdu-panel" lang="ur" dir="rtl"/);
+  assert.match(template, /data-field="arabic-panel" lang="ar" dir="rtl"/);
   assert.doesNotMatch(template, /language-toggle|data-field="language-(?:en|ur)"/);
   assert.doesNotMatch(template, /id="(?:english|urdu)-heading"/);
   assert.match(template, /aria-label="English description"/);
