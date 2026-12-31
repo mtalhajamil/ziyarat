@@ -1,0 +1,56 @@
+scripts/update-from-sheet.cjs
+  s_c18683e485ec56::t_07bbe0c344c2f1 72-83,103-118,120-122,125-126,128-134,139,141,155,157-164,166-172,208-211
+site.js
+  s_c18683e485ec56::t_c1c93402b6d153 6-22,28,44-45,75,258-259,406-409,475,502-513,516-517
+locales/en.json
+  s_c18683e485ec56::t_ed6a25e407f3c8 12,48,59,62
+index.html
+  s_c18683e485ec56::t_c8150ff90deaab 29-30
+styles.css
+  s_c18683e485ec56::t_c8150ff90deaab 160-161,166-168,1140-1141,1145-1146
+tests/nearby.test.cjs
+  s_c18683e485ec56::t_719a70184801c4 149
+data/madinah.json
+  s_c18683e485ec56::t_e48dfba39cd87b 31-33,57-59,77-79,84,103-105,110,130-132,141-142,154-156,180-182,187,206-208,213,232-234,239,246-248,253,260-262,286-288,312-314,323,327-329,334,354-356,361,380-382,394-396,402,408-410,422-424,436-438,444,449-451,457,460-462,468,473-475,481,487-489,495,501-503,509,514-517,523,528-530
+locales/ur.json
+  s_c18683e485ec56::t_ed6a25e407f3c8 12,48,59,62
+data/badr.json
+  s_c18683e485ec56::t_e48dfba39cd87b 19,22-23,29,44-45,51,54-55,61,64-65,74-75,81,84-85
+README.md
+  s_c18683e485ec56::t_2989bd0eff7dd9 40,42
+  s_c18683e485ec56::t_637e9d1cfab433 88
+data/languages.json
+  s_c18683e485ec56::t_ed6a25e407f3c8 5-6
+tests/site.test.cjs
+  s_c18683e485ec56::t_719a70184801c4 227,364-378,392,667,672,675-676,681
+  s_c18683e485ec56::t_57f94eb9193299 48,50-51
+nearby/index.html
+  s_c18683e485ec56::t_c8150ff90deaab 15,17
+place.html
+  s_c18683e485ec56::t_c8150ff90deaab 13-14
+locales/ar.json
+  s_c18683e485ec56::t_ed6a25e407f3c8 1-117
+data/makkah.json
+  s_c18683e485ec56::t_e48dfba39cd87b 19,34-35,41,58-60,66,69-70,81-83,89,92-93,99,102-103,109,112-113,119,122,124-127,136-137,143,146-147,156-157,166,168-171,177,180,182-185,197,200,202-205,211,214,216-219,225,230-232,243-245
+templates.html
+  s_c18683e485ec56::t_c8150ff90deaab 127-130
+tests/sheet-sync.test.cjs
+  s_c18683e485ec56::t_b897fe95ab4647 10,29-52
+  s_c18683e485ec56::t_f82c6e30ba9a83 53-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "60fda9118ede5d6a94d6c26a05c8444bb3334651",
+  "prompts": {},
+  "sessions": {
+    "s_c18683e485ec56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb408304-81b8-46a0-af9c-7935830b3de8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "mtalhajamil <muhammad.jamil@hungerstation.com>"
+    }
+  }
+}
